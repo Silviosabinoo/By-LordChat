@@ -193,23 +193,78 @@ async function loadMessages(){
   if(error){box.innerHTML="";notify("Erro ao carregar mensagens: "+error.message);return;}
   box.innerHTML="";for(const msg of data||[])await appendMessage(msg);box.scrollTop=box.scrollHeight;
 }
+
 async function appendMessage(msg){
-  if(!currentRoom||msg.room_id!==currentRoom.id)return;
-  const box=$("messages");if(box.querySelector(".empty-small"))box.innerHTML="";
-  if(box.querySelector(`[data-message-id="${CSS.escape(msg.id)}"]`))return;
-  const mine=msg.sender_id===currentUser.id;
-  const {data:profile}=await supabase.from("profiles").select("display_name").eq("id",msg.sender_id).maybeSingle();
-  const sender=mine?"Você":(profile?.display_name||"Participante");
-  const date=new Date(msg.created_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
-  const article=document.createElement("article");article.className="message"+(mine?" mine":"");article.dataset.messageId=msg.id;
-  let file="";
-  if(msg.file_path){
-    const {data}=await supabase.storage.from("chat-files").createSignedUrl(msg.file_path,3600);
-    if(data?.signedUrl)file=`<a class="file-link" href="${data.signedUrl}" target="_blank" rel="noopener">📎 ${safeText(msg.file_name||"Baixar arquivo")}</a>`;
+  if(!currentRoom || msg.room_id !== currentRoom.id) return;
+
+  const box = $("messages");
+
+  if(box.querySelector(".empty-small")) box.innerHTML = "";
+
+  if(box.querySelector(`[data-message-id="${CSS.escape(msg.id)}"]`)) return;
+
+  const mine = msg.sender_id === currentUser.id;
+
+  const {data:profile} = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id",msg.sender_id)
+    .maybeSingle();
+
+  const sender = mine ? "Você" : (profile?.display_name || "Participante");
+
+  const date = new Date(msg.created_at).toLocaleString("pt-BR",{
+    dateStyle:"short",
+    timeStyle:"short"
+  });
+
+  const article = document.createElement("article");
+  article.className = "message" + (mine ? " mine" : "");
+  article.dataset.messageId = msg.id;
+
+  const meta = document.createElement("div");
+  meta.className = "message-meta";
+  meta.textContent = sender + " · " + date;
+  article.appendChild(meta);
+
+  if(msg.content){
+    const content = document.createElement("div");
+    content.className = "message-text";
+    content.textContent = msg.content;
+    article.appendChild(content);
   }
-  article.innerHTML=`<div class="message-meta">${safeText(sender)} · ${safeText(date)}</div>${msg.content?`<div class="message-text">${safeText(msg.content)}</div>`:""}${file}`;
-  box.appendChild(article);box.scrollTop=box.scrollHeight;
+
+  if(msg.file_path){
+    const {data,error} = await supabase.storage
+      .from("chat-files")
+      .createSignedUrl(msg.file_path,3600);
+
+    if(!error && data?.signedUrl){
+
+      if(msg.file_type && msg.file_type.startsWith("audio/")){
+        const audio = document.createElement("audio");
+        audio.className = "audio-player";
+        audio.controls = true;
+        audio.preload = "none";
+        audio.src = data.signedUrl;
+        article.appendChild(audio);
+
+      }else{
+        const link = document.createElement("a");
+        link.className = "file-link";
+        link.href = data.signedUrl;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "📎 " + (msg.file_name || "Baixar arquivo");
+        article.appendChild(link);
+      }
+    }
+  }
+
+  box.appendChild(article);
+  box.scrollTop = box.scrollHeight;
 }
+
 $("composer").addEventListener("submit",async e=>{
   e.preventDefault();if(!currentRoom)return;
   const content=$("message-input").value.trim();if(!content)return;
