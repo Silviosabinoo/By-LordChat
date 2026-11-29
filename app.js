@@ -66,7 +66,10 @@ async function enterApp(){
   const {data:profile}=await supabase.from("profiles").select("display_name,email").eq("id",currentUser.id).maybeSingle();
   const name=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Usuário";
   $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";$("user-avatar").textContent=initials(name);
-  await loadRooms();subscribeRooms();
+  await loadRooms();subscribeRooms();await loadPhoneSettings();
+}
+async function loadPhoneSettings(){
+  console.log("Área de configuração do telefone carregada.");
 }
 $("logout").onclick=()=>supabase.auth.signOut();
 
