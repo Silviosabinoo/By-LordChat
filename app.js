@@ -141,7 +141,6 @@ async function loadPhoneSettings(){
     }
   };
 }
-}
 $("logout").onclick=()=>supabase.auth.signOut();
 
 async function loadRooms(){
