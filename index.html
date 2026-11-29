@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>ByLordChat</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="config-screen" class="config-screen hidden">
+    <div class="config-card">
+      <div class="brand-mark">B</div>
+      <h1>Conectar o ByLordChat</h1>
+      <p>Informe as chaves do seu projeto Supabase. Elas ficam salvas somente neste navegador.</p>
+      <label>URL do projeto Supabase<input id="supabase-url" type="url" placeholder="https://seuprojeto.supabase.co"></label>
+      <label>Chave pública (anon / publishable)<input id="supabase-key" type="text" placeholder="sb_publishable_... ou chave anon"></label>
+      <button id="save-config" class="primary">Conectar</button>
+      <p class="hint">Não cole aqui a chave <b>service_role</b>. Ela é secreta e nunca deve ficar no navegador.</p>
+    </div>
+  </div>
+
+  <main id="auth-screen" class="auth-screen hidden">
+    <section class="auth-card">
+      <div class="brand-mark">B</div>
+      <h1>ByLordChat</h1>
+      <p class="muted">Converse, compartilhe e trabalhe em equipe.</p>
+      <div class="tabs">
+        <button id="tab-login" class="tab active">Entrar</button>
+        <button id="tab-register" class="tab">Criar conta</button>
+      </div>
+      <form id="auth-form">
+        <label id="name-wrap" class="hidden">Seu nome<input id="display-name" autocomplete="name" placeholder="Como quer ser chamado?"></label>
+        <label>E-mail<input id="email" type="email" autocomplete="email" required placeholder="voce@email.com"></label>
+        <label>Senha<input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></label>
+        <button id="auth-submit" class="primary full" type="submit">Entrar</button>
+      </form>
+      <p id="auth-message" class="notice" aria-live="polite"></p>
+      <p class="hint">Ao criar uma conta, você concorda em usar o serviço de forma responsável.</p>
+    </section>
+  </main>
+
+  <main id="app-screen" class="app-screen hidden">
+    <aside class="sidebar">
+      <div class="side-head">
+        <div class="brand-inline"><span class="brand-mini">B</span><span>ByLordChat</span></div>
+        <button id="new-group" class="icon-button" title="Criar grupo" aria-label="Criar grupo">＋</button>
+      </div>
+      <div class="user-strip">
+        <div id="user-avatar" class="avatar">B</div>
+        <div class="user-meta"><strong id="user-name">Usuário</strong><small id="user-email"></small></div>
+        <button id="logout" class="quiet-button" title="Sair">Sair</button>
+      </div>
+      <div class="section-label">SUAS CONVERSAS</div>
+      <div id="room-list" class="room-list"><div class="empty-small">Carregando conversas...</div></div>
+      <div class="sidebar-foot">ByLordChat · versão inicial</div>
+    </aside>
+
+    <section class="chat-area">
+      <header class="chat-header">
+        <button id="mobile-back" class="icon-button mobile-only" aria-label="Voltar">‹</button>
+        <div class="chat-heading">
+          <div id="room-avatar" class="avatar room-avatar">#</div>
+          <div><h2 id="room-title">Bem-vindo ao ByLordChat</h2><p id="room-subtitle">Selecione uma conversa para começar</p></div>
+        </div>
+        <button id="add-member" class="outline-button hidden">Adicionar pessoa</button>
+      </header>
+      <div id="welcome-panel" class="welcome-panel">
+        <div class="welcome-icon">✦</div>
+        <h2>Suas conversas em um só lugar</h2>
+        <p>Crie um grupo ou selecione uma conversa na barra lateral.</p>
+        <button id="welcome-create" class="primary">＋ Criar primeiro grupo</button>
+      </div>
+      <div id="messages" class="messages hidden"></div>
+      <form id="composer" class="composer hidden">
+        <input id="file-input" type="file" class="hidden" />
+        <button id="attach-file" class="attach-button" type="button" title="Anexar arquivo">＋</button>
+        <textarea id="message-input" rows="1" placeholder="Escreva uma mensagem..." maxlength="5000"></textarea>
+        <button id="send-message" class="send-button" type="submit" aria-label="Enviar mensagem">➤</button>
+      </form>
+      <div id="app-notice" class="app-notice" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <dialog id="group-dialog" class="modal">
+    <form id="group-form" method="dialog">
+      <div class="modal-head"><h2>Criar grupo</h2><button class="icon-button" value="cancel" formnovalidate>×</button></div>
+      <label>Nome do grupo<input id="group-name" required maxlength="60" placeholder="Ex.: Família, Projeto, Amigos"></label>
+      <label>Adicionar participantes por e-mail <span class="muted">(opcional, separados por vírgula)</span><textarea id="group-emails" rows="3" placeholder="pessoa@email.com, outra@email.com"></textarea></label>
+      <p class="hint">As pessoas precisam criar uma conta no ByLordChat antes de serem adicionadas.</p>
+      <div class="modal-actions"><button type="button" class="outline-button" id="cancel-group">Cancelar</button><button type="submit" class="primary">Criar grupo</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="member-dialog" class="modal">
+    <form id="member-form" method="dialog">
+      <div class="modal-head"><h2>Adicionar pessoa</h2><button class="icon-button" value="cancel" formnovalidate>×</button></div>
+      <label>E-mail da pessoa<input id="member-email" type="email" required placeholder="pessoa@email.com"></label>
+      <p class="hint">A pessoa precisa ter uma conta cadastrada.</p>
+      <div class="modal-actions"><button type="button" class="outline-button" id="cancel-member">Cancelar</button><button type="submit" class="primary">Adicionar</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
