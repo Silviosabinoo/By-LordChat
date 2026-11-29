@@ -73,7 +73,7 @@ $("logout").onclick=()=>supabase.auth.signOut();
 async function loadRooms(){
   const {data,error}=await supabase.from("room_members").select("room_id,rooms(id,name,created_at)").eq("user_id",currentUser.id);
   if(error){notify("Não foi possível carregar grupos: "+error.message);return;}
-  rooms=(data||[]).map(x=>x.rooms).filter(Boolean).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  rooms=(data||[]).map(x=>x.rooms?({...x.rooms,my_role:x.role,is_creator:x.rooms.created_by===currentUser.id}):null).filter(Boolean).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   renderRooms();
   if(currentRoom&&!rooms.some(r=>r.id===currentRoom.id)){currentRoom=null;showWelcome();}
   if(!currentRoom&&rooms.length)await selectRoom(rooms[0].id);
@@ -88,13 +88,13 @@ function renderRooms(){
   });
 }
 function showWelcome(){
-  show("welcome-panel");hide("messages");hide("composer");hide("add-member");hide("start-call");
+  show("welcome-panel");hide("messages");hide("composer");hide("add-member");hide("start-call");hide("group-options");
   $("room-title").textContent="Bem-vindo ao ByLordChat";$("room-subtitle").textContent="Selecione uma conversa para começar";$("room-avatar").textContent="#";renderRooms();
 }
 async function selectRoom(id){
   const room=rooms.find(r=>r.id===id);if(!room)return;
   if(currentCall)await leaveCall(true);
-  currentRoom=room;renderRooms();hide("welcome-panel");show("messages");show("composer");show("add-member");show("start-call");
+  currentRoom=room;renderRooms();hide("welcome-panel");show("messages");show("composer");show("add-member");show("start-call");show("group-options");
   $("room-title").textContent=room.name;$("room-subtitle").textContent="Grupo · ByLordChat";$("room-avatar").textContent=initials(room.name);
   $("app-screen").classList.add("mobile-chat");
   await loadMessages();subscribeMessages();
@@ -187,6 +187,45 @@ $("member-form").addEventListener("submit",async e=>{
   const result=await addMemberByEmail(currentRoom.id,email);$("member-dialog").close();
   if(result)notify(result);else notify("Participante adicionado!");
 });
+
+// Opções do grupo: participantes podem sair; somente quem criou pode excluir.
+$("group-options").onclick=()=>{
+  if(!currentRoom)return;
+  $("group-options-title").textContent="Opções: "+currentRoom.name;
+  $("leave-room").classList.toggle("hidden",currentRoom.is_creator);
+  $("delete-room").classList.toggle("hidden",!currentRoom.is_creator);
+  $("group-options-dialog").showModal();
+};
+$("cancel-group-options").onclick=()=>$("group-options-dialog").close();
+$("leave-room").onclick=async()=>{
+  if(!currentRoom||currentRoom.is_creator)return;
+  const roomId=currentRoom.id;
+  if(!confirm("Tem certeza de que deseja sair deste grupo? Você deixará de ver as mensagens e arquivos do grupo."))return;
+  $("leave-room").disabled=true;
+  const {error}=await supabase.from("room_members").delete().eq("room_id",roomId).eq("user_id",currentUser.id);
+  $("leave-room").disabled=false;
+  if(error){notify("Não foi possível sair do grupo: "+error.message);return;}
+  $("group-options-dialog").close();
+  if(messageChannel){await supabase.removeChannel(messageChannel);messageChannel=null;}
+  currentRoom=null;await loadRooms();
+  if(!currentRoom)showWelcome();
+  notify("Você saiu do grupo.");
+};
+$("delete-room").onclick=async()=>{
+  if(!currentRoom||!currentRoom.is_creator)return;
+  const roomId=currentRoom.id;
+  if(!confirm("Excluir este grupo permanentemente? As mensagens e os registros relacionados também serão apagados. Esta ação não pode ser desfeita."))return;
+  $("delete-room").disabled=true;
+  const {data,error}=await supabase.from("rooms").delete().eq("id",roomId).eq("created_by",currentUser.id).select("id").maybeSingle();
+  $("delete-room").disabled=false;
+  if(error){notify("Não foi possível excluir o grupo: "+error.message);return;}
+  if(!data){notify("O grupo não foi excluído. Verifique se você é quem criou este grupo.");return;}
+  $("group-options-dialog").close();
+  if(messageChannel){await supabase.removeChannel(messageChannel);messageChannel=null;}
+  currentRoom=null;await loadRooms();
+  if(!currentRoom)showWelcome();
+  notify("Grupo excluído.");
+};
 $("mobile-back").onclick=()=>$("app-screen").classList.remove("mobile-chat");
 
 /* ===================== CHAMADAS WEBRTC ===================== */
