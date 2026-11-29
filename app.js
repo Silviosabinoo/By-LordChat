@@ -155,3 +155,20 @@ $("member-form").addEventListener("submit",async e=>{
   e.preventDefault();const email=$("member-email").value.trim().toLowerCase();const result=await addMemberByEmail(currentRoom.id,email);$("member-dialog").close();if(result)notify(result);else notify("Participante adicionado!");
 });
 $("mobile-back").onclick=()=>$("app-screen").classList.remove("mobile-chat");
+// ===== CHAMADAS DE VIDEO BYLORDCHAT =====
+
+let currentCall = null;
+let localStream = null;
+let callChannel = null;
+let peerConnections = new Map();
+
+const callConfig = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" }
+  ]
+};
+
+function updateCallStatus(message) {
+  const status = document.getElementById("call-status");
+  if (status) status.textContent = message;
+}
