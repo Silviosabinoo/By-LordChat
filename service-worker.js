@@ -8,7 +8,7 @@ const FILES_TO_CACHE = [
   "./chamada-extra.css",
   "./app.js",
   "./manifest.json",
-  "./logo-bylordchat.png"
+  "./Designer.png"
 ];
 
 self.addEventListener("install", event => {
