@@ -6,17 +6,18 @@
   <meta name="theme-color" content="#101827">
   <title>ByLordChat</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./chamada-extra.css">
 </head>
 <body>
   <div id="config-screen" class="config-screen hidden">
     <div class="config-card">
       <div class="brand-mark">B</div>
       <h1>Conectar o ByLordChat</h1>
-      <p>Informe as chaves do seu projeto Supabase. Elas ficam salvas somente neste navegador.</p>
+      <p>Informe as chaves públicas do Supabase. Elas ficam salvas somente neste navegador.</p>
       <label>URL do projeto Supabase<input id="supabase-url" type="url" placeholder="https://seuprojeto.supabase.co"></label>
-      <label>Chave pública (anon / publishable)<input id="supabase-key" type="text" placeholder="sb_publishable_... ou chave anon"></label>
+      <label>Chave pública<input id="supabase-key" type="text" placeholder="sb_publishable_... ou chave anon"></label>
       <button id="save-config" class="primary">Conectar</button>
-      <p class="hint">Não cole aqui a chave <b>service_role</b>. Ela é secreta e nunca deve ficar no navegador.</p>
+      <p class="hint">Nunca coloque a chave service_role neste arquivo.</p>
     </div>
   </div>
 
@@ -26,8 +27,8 @@
       <h1>ByLordChat</h1>
       <p class="muted">Converse, compartilhe e trabalhe em equipe.</p>
       <div class="tabs">
-        <button id="tab-login" class="tab active">Entrar</button>
-        <button id="tab-register" class="tab">Criar conta</button>
+        <button id="tab-login" class="tab active" type="button">Entrar</button>
+        <button id="tab-register" class="tab" type="button">Criar conta</button>
       </div>
       <form id="auth-form">
         <label id="name-wrap" class="hidden">Seu nome<input id="display-name" autocomplete="name" placeholder="Como quer ser chamado?"></label>
@@ -49,7 +50,7 @@
       <div class="user-strip">
         <div id="user-avatar" class="avatar">B</div>
         <div class="user-meta"><strong id="user-name">Usuário</strong><small id="user-email"></small></div>
-        <button id="logout" class="quiet-button" title="Sair">Sair</button>
+        <button id="logout" class="quiet-button" title="Sair" type="button">Sair</button>
       </div>
       <div class="section-label">SUAS CONVERSAS</div>
       <div id="room-list" class="room-list"><div class="empty-small">Carregando conversas...</div></div>
@@ -58,22 +59,25 @@
 
     <section class="chat-area">
       <header class="chat-header">
-        <button id="mobile-back" class="icon-button mobile-only" aria-label="Voltar">‹</button>
+        <button id="mobile-back" class="icon-button mobile-only" aria-label="Voltar" type="button">‹</button>
         <div class="chat-heading">
           <div id="room-avatar" class="avatar room-avatar">#</div>
           <div><h2 id="room-title">Bem-vindo ao ByLordChat</h2><p id="room-subtitle">Selecione uma conversa para começar</p></div>
         </div>
-        <button id="add-member" class="outline-button hidden">Adicionar pessoa</button>
+        <div class="header-actions">
+          <button id="start-call" class="outline-button hidden" type="button">📹 Chamada</button>
+          <button id="add-member" class="outline-button hidden" type="button">Adicionar pessoa</button>
+        </div>
       </header>
       <div id="welcome-panel" class="welcome-panel">
         <div class="welcome-icon">✦</div>
         <h2>Suas conversas em um só lugar</h2>
         <p>Crie um grupo ou selecione uma conversa na barra lateral.</p>
-        <button id="welcome-create" class="primary">＋ Criar primeiro grupo</button>
+        <button id="welcome-create" class="primary" type="button">＋ Criar primeiro grupo</button>
       </div>
       <div id="messages" class="messages hidden"></div>
       <form id="composer" class="composer hidden">
-        <input id="file-input" type="file" class="hidden" />
+        <input id="file-input" type="file" class="hidden">
         <button id="attach-file" class="attach-button" type="button" title="Anexar arquivo">＋</button>
         <textarea id="message-input" rows="1" placeholder="Escreva uma mensagem..." maxlength="5000"></textarea>
         <button id="send-message" class="send-button" type="submit" aria-label="Enviar mensagem">➤</button>
@@ -84,7 +88,7 @@
 
   <dialog id="group-dialog" class="modal">
     <form id="group-form">
-      <div class="modal-head"><h2>Criar grupo</h2><button class="icon-button" value="cancel" formnovalidate>×</button></div>
+      <div class="modal-head"><h2>Criar grupo</h2><button class="icon-button" value="cancel" formnovalidate type="submit">×</button></div>
       <label>Nome do grupo<input id="group-name" required maxlength="60" placeholder="Ex.: Família, Projeto, Amigos"></label>
       <label>Adicionar participantes por e-mail <span class="muted">(opcional, separados por vírgula)</span><textarea id="group-emails" rows="3" placeholder="pessoa@email.com, outra@email.com"></textarea></label>
       <p class="hint">As pessoas precisam criar uma conta no ByLordChat antes de serem adicionadas.</p>
@@ -93,39 +97,33 @@
   </dialog>
 
   <dialog id="member-dialog" class="modal">
-    <form id="member-form" method="dialog">
-      <div class="modal-head"><h2>Adicionar pessoa</h2><button class="icon-button" value="cancel" formnovalidate>×</button></div>
+    <form id="member-form">
+      <div class="modal-head"><h2>Adicionar pessoa</h2><button class="icon-button" value="cancel" formnovalidate type="submit">×</button></div>
       <label>E-mail da pessoa<input id="member-email" type="email" required placeholder="pessoa@email.com"></label>
       <p class="hint">A pessoa precisa ter uma conta cadastrada.</p>
       <div class="modal-actions"><button type="button" class="outline-button" id="cancel-member">Cancelar</button><button type="submit" class="primary">Adicionar</button></div>
     </form>
   </dialog>
 
-<dialog id="call-dialog" class="modal" style="width:95%;max-width:1000px">
-  <div class="modal-head">
-    <h2>📹 Videoconferência ByLordChat</h2>
-    <button type="button" id="close-call" class="icon-button">×</button>
-  </div>
-
-  <div id="call-status" style="padding:10px">
-    Aguardando participantes...
-  </div>
-
-  <div id="call-videos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-height:55vh;overflow:auto">
-    <video id="local-video" autoplay playsinline muted style="width:100%;background:#111;border-radius:12px"></video>
-  </div>
-
-  <div class="modal-actions" style="display:flex;flex-wrap:wrap;gap:8px">
-    <button type="button" id="toggle-mic" class="outline-button">🎤 Microfone</button>
-    <button type="button" id="toggle-camera" class="outline-button">📷 Câmera</button>
-    <button type="button" id="share-screen" class="outline-button">🖥️ Compartilhar tela</button>
-    <button type="button" id="call-file-button" class="outline-button">📎 Enviar arquivo</button>
-    <input type="file" id="call-file" hidden>
-    <button type="button" id="leave-call" class="primary">Encerrar chamada</button>
-  </div>
-
-  <div id="call-files-list"></div>
-</dialog>
+  <dialog id="call-dialog" class="modal call-modal">
+    <div class="modal-head">
+      <h2>📹 Videoconferência ByLordChat</h2>
+      <button type="button" id="close-call" class="icon-button" aria-label="Fechar">×</button>
+    </div>
+    <div id="call-status" class="call-status">Aguardando participantes...</div>
+    <div id="call-videos" class="call-videos">
+      <div class="video-tile"><video id="local-video" autoplay playsinline muted></video><span>Você</span></div>
+    </div>
+    <div class="modal-actions call-actions">
+      <button type="button" id="toggle-mic" class="outline-button">🎤 Microfone</button>
+      <button type="button" id="toggle-camera" class="outline-button">📷 Câmera</button>
+      <button type="button" id="share-screen" class="outline-button">🖥️ Compartilhar tela</button>
+      <button type="button" id="call-file-button" class="outline-button">📎 Enviar arquivo</button>
+      <input type="file" id="call-file" hidden>
+      <button type="button" id="leave-call" class="primary">Sair da chamada</button>
+    </div>
+    <div id="call-files-list" class="call-files-list"></div>
+  </dialog>
 
   <script type="module" src="./app.js"></script>
 </body>
