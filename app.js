@@ -172,3 +172,33 @@ function updateCallStatus(message) {
   const status = document.getElementById("call-status");
   if (status) status.textContent = message;
 }
+async function startLocalMedia() {
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true
+    });
+
+    const video = document.getElementById("local-video");
+    if (video) video.srcObject = localStream;
+
+    updateCallStatus("Câmera e microfone ativados!");
+    return true;
+  } catch (error) {
+    updateCallStatus("Não foi possível acessar câmera ou microfone.");
+    console.error(error);
+    return false;
+  }
+}
+
+document.getElementById("toggle-mic")?.addEventListener("click", () => {
+  if (!localStream) return;
+  const track = localStream.getAudioTracks()[0];
+  if (track) track.enabled = !track.enabled;
+});
+
+document.getElementById("toggle-camera")?.addEventListener("click", () => {
+  if (!localStream) return;
+  const track = localStream.getVideoTracks()[0];
+  if (track) track.enabled = !track.enabled;
+});
