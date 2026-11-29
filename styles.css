@@ -538,3 +538,236 @@ textarea { resize: vertical; }
 
   .brand-logo { width: 150px; }
 }
+
+/* =====================================
+   BYLORDCHAT - ACABAMENTO VISUAL
+===================================== */
+
+/* Transições suaves */
+button,
+.room-item,
+.outline-button,
+.icon-button,
+.primary,
+.attach-button,
+.send-button {
+  transition: all .2s ease;
+}
+
+/* Botões */
+button:hover {
+  filter: brightness(1.12);
+}
+
+button:focus-visible {
+  outline: 2px solid #65aaff;
+  outline-offset: 3px;
+}
+
+/* Menu lateral */
+.sidebar {
+  background: linear-gradient(180deg, #142238 0%, #101a2b 100%);
+}
+
+.side-head {
+  background: rgba(255,255,255,.015);
+}
+
+.brand-inline {
+  color: #ffffff;
+  letter-spacing: .2px;
+}
+
+.brand-logo-small {
+  flex: none;
+}
+
+/* Botão criar grupo */
+.icon-button {
+  background: linear-gradient(135deg, #536ef5, #367fdf);
+  box-shadow: 0 4px 12px #0003;
+}
+
+.icon-button:hover {
+  transform: translateY(-2px);
+}
+
+/* Perfil */
+.user-strip {
+  background: rgba(255,255,255,.025);
+}
+
+.avatar {
+  box-shadow: 0 3px 10px #0003;
+}
+
+.quiet-button:hover {
+  color: #ffffff;
+}
+
+/* Conversas */
+.room-list {
+  scrollbar-width: thin;
+  scrollbar-color: #405574 transparent;
+}
+
+.room-item {
+  min-height: 58px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.room-item:hover {
+  background: rgba(255,255,255,.07);
+  border-color: rgba(255,255,255,.06);
+  transform: translateX(2px);
+}
+
+.room-item.active {
+  background: linear-gradient(
+    100deg,
+    rgba(59,156,255,.25),
+    rgba(59,156,255,.09)
+  );
+  border: 1px solid rgba(75,160,255,.25);
+  border-left: 3px solid #3b9cff;
+  color: #ffffff;
+  font-weight: 700;
+  transform: none;
+}
+
+/* Remove o conflito com a regra antiga */
+.room-item:hover,
+.room-item.active {
+  background-color: transparent;
+}
+
+.room-item:hover {
+  background: rgba(255,255,255,.07);
+}
+
+.room-item.active {
+  background: linear-gradient(
+    100deg,
+    rgba(59,156,255,.25),
+    rgba(59,156,255,.09)
+  );
+}
+
+/* Cabeçalho da conversa */
+.chat-header {
+  background: linear-gradient(90deg, #142238, #111d2e);
+}
+
+.chat-heading h2 {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Mensagens */
+.message {
+  box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  transition: transform .2s ease;
+}
+
+.message:hover {
+  transform: translateY(-1px);
+}
+
+.message.mine {
+  background: linear-gradient(135deg, #304b7c, #263b66);
+}
+
+/* Campo de mensagem */
+.composer {
+  background: #111d2e;
+}
+
+.composer textarea:focus {
+  border-color: #659cff;
+  box-shadow: 0 0 0 3px rgba(75,140,255,.12);
+}
+
+/* Botão enviar */
+.send-button {
+  background: linear-gradient(135deg, #7770ff, #477ff0);
+  box-shadow: 0 4px 12px rgba(80,100,255,.2);
+}
+
+.send-button:hover {
+  transform: translateY(-2px);
+}
+
+/* Anexos */
+.attach-button:hover {
+  background: #385579;
+}
+
+/* Botões secundários */
+.outline-button:hover {
+  background: rgba(255,255,255,.07);
+  border-color: #659cff;
+}
+
+/* Janelas */
+.modal {
+  box-shadow: 0 25px 80px rgba(0,0,0,.4);
+  backdrop-filter: blur(14px);
+}
+
+.modal input:focus,
+.modal textarea:focus {
+  border-color: #659cff;
+}
+
+/* Rolagem */
+.messages,
+.room-list {
+  scrollbar-width: thin;
+  scrollbar-color: #405574 transparent;
+}
+
+.messages::-webkit-scrollbar,
+.room-list::-webkit-scrollbar {
+  width: 7px;
+}
+
+.messages::-webkit-scrollbar-thumb,
+.room-list::-webkit-scrollbar-thumb {
+  background: #405574;
+  border-radius: 10px;
+}
+
+/* Celulares */
+@media (max-width: 720px) {
+  .side-head {
+    padding: 0 16px;
+  }
+
+  .brand-logo-small {
+    width: 34px;
+    height: 34px;
+  }
+
+  .room-item {
+    min-height: 60px;
+  }
+
+  .chat-header {
+    min-height: 68px;
+  }
+
+  .composer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .message {
+    max-width: 90%;
+  }
+
+  .modal {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+}
+
