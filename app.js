@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let currentUser = null, currentRoom = null, rooms = [];
 let messageChannel = null, roomChannel = null;
-let currentCall = null, localStream = null, callChannel = null;
+let currentCall = null, localStream = null, callChannel = null, screenStream = null;
 let peerConnections = new Map(), remoteTiles = new Map(), seenSignals = new Set();
 let isRegister = false, isLeavingCall = false;
 const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
@@ -20,6 +20,15 @@ function notify(message){
   setTimeout(()=>el.classList.remove("show"),4000);
 }
 function initials(value="B"){return String(value).trim().slice(0,1).toUpperCase()||"B";}
+function setAvatarElement(element,url,name="B"){
+  if(!element)return;
+  element.innerHTML="";
+  if(url){
+    const img=document.createElement("img");
+    img.src=url;img.alt="Foto de perfil";img.className="avatar-photo";
+    element.appendChild(img);
+  }else element.textContent=initials(name);
+}
 function safeText(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function setAuthMode(register){
   isRegister=register;
@@ -63,9 +72,10 @@ async function start(){
 }
 async function enterApp(){
   showApp();
-  const {data:profile}=await supabase.from("profiles").select("display_name,email").eq("id",currentUser.id).maybeSingle();
+  subscribePresence();
+  const {data:profile}=await supabase.from("profiles").select("display_name,email,avatar_url").eq("id",currentUser.id).maybeSingle();
   const name=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Usuário";
-  $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";$("user-avatar").textContent=initials(name);
+  $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";setAvatarElement($("user-avatar"),profile?.avatar_url,name);
   await loadRooms();subscribeRooms();await loadPhoneSettings();
 }
 async function loadPhoneSettings(){
@@ -141,6 +151,72 @@ async function loadPhoneSettings(){
     }
   };
 }
+/* PERFIL: foto da galeria ou câmera */
+async function saveProfilePhoto(file){
+  if(!file || !currentUser) return;
+  if(!file.type.startsWith("image/")){notify("Escolha uma imagem.");return;}
+  if(file.size>5*1024*1024){notify("A foto deve ter no máximo 5 MB.");return;}
+  const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+  const path=`${currentUser.id}/${Date.now()}.${ext}`;
+  notify("Atualizando foto de perfil...");
+  const {error:uploadError}=await supabase.storage.from("profile-photos")
+    .upload(path,file,{upsert:true,contentType:file.type});
+  if(uploadError){notify("Não foi possível enviar a foto: "+uploadError.message);return;}
+  const {data}=supabase.storage.from("profile-photos").getPublicUrl(path);
+  const avatarUrl=data.publicUrl+"?v="+Date.now();
+  const {error}=await supabase.from("profiles").update({avatar_url:avatarUrl}).eq("id",currentUser.id);
+  if(error){notify("Foto enviada, mas não foi possível salvar no perfil: "+error.message);return;}
+  setAvatarElement($("user-avatar"),avatarUrl,$("user-name").textContent);
+  notify("Foto de perfil atualizada!");
+}
+$("profile-photo-button").onclick=()=>$("profile-photo-input").click();
+$("profile-camera-button").onclick=()=>$("profile-camera-input").click();
+$("profile-photo-input").addEventListener("change",e=>{saveProfilePhoto(e.target.files[0]);e.target.value="";});
+$("profile-camera-input").addEventListener("change",e=>{saveProfilePhoto(e.target.files[0]);e.target.value="";});
+
+/* NOTIFICAÇÕES DO NAVEGADOR */
+$("notification-button").onclick=async()=>{
+  if(!("Notification" in window)){notify("Este navegador não oferece notificações.");return;}
+  const permission=await Notification.requestPermission();
+  notify(permission==="granted"?"Notificações ativadas!": "Permissão de notificação não concedida.");
+};
+
+/* PRESENÇA E ÚLTIMO ACESSO */
+let presenceChannel=null;
+async function updateLastSeen(isOnline){
+  if(!currentUser)return;
+  await supabase.from("profiles").update({
+    is_online:isOnline,
+    last_seen:new Date().toISOString()
+  }).eq("id",currentUser.id);
+}
+async function updateRoomPresence(){
+  if(!currentRoom || !presenceChannel)return;
+  const state=presenceChannel.presenceState();
+  const onlineIds=Object.keys(state);
+  const {data:members}=await supabase.from("room_members")
+    .select("user_id").eq("room_id",currentRoom.id);
+  const onlineCount=(members||[]).filter(member=>onlineIds.includes(member.user_id)).length;
+  $("room-subtitle").textContent=`Grupo · ${onlineCount} online`;
+}
+function subscribePresence(){
+  if(presenceChannel)supabase.removeChannel(presenceChannel);
+  presenceChannel=supabase.channel("bylordchat-online",{config:{presence:{key:currentUser.id}}});
+  presenceChannel.on("presence",{event:"sync"},()=>updateRoomPresence())
+    .subscribe(async status=>{
+      if(status==="SUBSCRIBED"){
+        await presenceChannel.track({user_id:currentUser.id,online_at:new Date().toISOString()});
+        await updateLastSeen(true);
+        updateRoomPresence();
+      }
+    });
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!currentUser)return;
+  if(!document.hidden)updateLastSeen(true);
+});
+window.addEventListener("pagehide",()=>{if(currentUser)updateLastSeen(false);});
+
 $("logout").onclick=()=>supabase.auth.signOut();
 
 async function loadRooms(){
@@ -169,6 +245,7 @@ async function selectRoom(id){
   if(currentCall)await leaveCall(true);
   currentRoom=room;renderRooms();hide("welcome-panel");show("messages");show("composer");show("add-member");show("start-call");show("group-options");
   $("room-title").textContent=room.name;$("room-subtitle").textContent="Grupo · ByLordChat";$("room-avatar").textContent=initials(room.name);
+  updateRoomPresence();
   $("app-screen").classList.add("mobile-chat");
   await loadMessages();subscribeMessages();
 }
@@ -185,7 +262,12 @@ function subscribeRooms(){
 function subscribeMessages(){
   if(messageChannel)supabase.removeChannel(messageChannel);
   messageChannel=supabase.channel("messages-"+currentRoom.id)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new)).subscribe();
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new))
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new))
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>{
+      const id=payload.old?.id;
+      if(id){const node=$("messages").querySelector(`[data-message-id="${CSS.escape(id)}"]`);node?.remove();}
+    }).subscribe();
 }
 async function loadMessages(){
   const box=$("messages");box.innerHTML='<div class="empty-small">Carregando mensagens...</div>';
@@ -194,38 +276,96 @@ async function loadMessages(){
   box.innerHTML="";for(const msg of data||[])await appendMessage(msg);box.scrollTop=box.scrollHeight;
 }
 
+function formatAudioTime(seconds){
+  if(!Number.isFinite(seconds))return "0:00";
+  const minutes=Math.floor(seconds/60);
+  const secs=Math.floor(seconds%60).toString().padStart(2,"0");
+  return `${minutes}:${secs}`;
+}
+function createAudioPlayer(url){
+  const wrap=document.createElement("div");
+  wrap.className="audio-message-player";
+  const button=document.createElement("button");
+  button.type="button";button.className="audio-play-button";
+  button.textContent="▶";button.setAttribute("aria-label","Reproduzir áudio");
+  const progress=document.createElement("input");
+  progress.type="range";progress.min="0";progress.max="100";progress.value="0";
+  progress.className="audio-progress";progress.setAttribute("aria-label","Progresso do áudio");
+  const time=document.createElement("span");
+  time.className="audio-time";time.textContent="0:00 / 0:00";
+  const audio=document.createElement("audio");
+  audio.preload="metadata";audio.src=url;
+  button.addEventListener("click",async()=>{
+    if(audio.paused){
+      try{await audio.play();}catch(error){notify("Não foi possível reproduzir este áudio.");}
+    }else audio.pause();
+  });
+  audio.addEventListener("play",()=>{button.textContent="Ⅱ";button.setAttribute("aria-label","Pausar áudio");});
+  audio.addEventListener("pause",()=>{button.textContent="▶";button.setAttribute("aria-label","Reproduzir áudio");});
+  audio.addEventListener("loadedmetadata",()=>{
+    time.textContent=`0:00 / ${formatAudioTime(audio.duration)}`;
+  });
+  audio.addEventListener("timeupdate",()=>{
+    progress.value=audio.duration?String((audio.currentTime/audio.duration)*100):"0";
+    time.textContent=`${formatAudioTime(audio.currentTime)} / ${formatAudioTime(audio.duration)}`;
+  });
+  audio.addEventListener("ended",()=>{progress.value="0";audio.currentTime=0;});
+  progress.addEventListener("input",()=>{
+    if(Number.isFinite(audio.duration))audio.currentTime=(Number(progress.value)/100)*audio.duration;
+  });
+  wrap.append(button,progress,time,audio);
+  return wrap;
+}
+
 async function appendMessage(msg){
   if(!currentRoom || msg.room_id !== currentRoom.id) return;
-
   const box = $("messages");
-
   if(box.querySelector(".empty-small")) box.innerHTML = "";
-
-  if(box.querySelector(`[data-message-id="${CSS.escape(msg.id)}"]`)) return;
+  const existing = box.querySelector(`[data-message-id="${CSS.escape(msg.id)}"]`);
+  if(existing) existing.remove();
 
   const mine = msg.sender_id === currentUser.id;
-
   const {data:profile} = await supabase
     .from("profiles")
-    .select("display_name")
+    .select("display_name,avatar_url,last_seen,is_online")
     .eq("id",msg.sender_id)
     .maybeSingle();
 
   const sender = mine ? "Você" : (profile?.display_name || "Participante");
-
   const date = new Date(msg.created_at).toLocaleString("pt-BR",{
-    dateStyle:"short",
-    timeStyle:"short"
+    dateStyle:"short", timeStyle:"short"
   });
 
   const article = document.createElement("article");
   article.className = "message" + (mine ? " mine" : "");
   article.dataset.messageId = msg.id;
 
+  const identity = document.createElement("div");
+  identity.className = "message-identity";
+  const avatar = document.createElement("span");
+  avatar.className = "message-avatar";
+  if(profile?.avatar_url){
+    const img = document.createElement("img");
+    img.src = profile.avatar_url;
+    img.alt = "";
+    avatar.appendChild(img);
+  }else{
+    avatar.textContent = initials(sender);
+  }
+  identity.appendChild(avatar);
+
   const meta = document.createElement("div");
   meta.className = "message-meta";
-  meta.textContent = sender + " · " + date;
-  article.appendChild(meta);
+  let statusText = sender + " · " + date;
+  if(!mine && profile){
+    const liveState = presenceChannel?.presenceState?.() || {};
+    const onlineNow = Object.prototype.hasOwnProperty.call(liveState,msg.sender_id);
+    statusText += onlineNow ? " · online" :
+      (profile.last_seen ? " · visto por último " + new Date(profile.last_seen).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "");
+  }
+  meta.textContent = statusText + (msg.edited_at ? " · editada" : "");
+  identity.appendChild(meta);
+  article.appendChild(identity);
 
   if(msg.content){
     const content = document.createElement("div");
@@ -239,43 +379,96 @@ async function appendMessage(msg){
       .from("chat-files")
       .createSignedUrl(msg.file_path,3600);
 
-    if(!error && data?.signedUrl){
-
-   
-if(msg.file_path){
-  const {data,error} = await supabase.storage
-    .from("chat-files")
-    .createSignedUrl(msg.file_path,3600);
-
-  if(error){
-    console.error("Erro ao carregar arquivo:",error);
-  }else if(data?.signedUrl){
-
-    if(msg.file_type && msg.file_type.startsWith("audio/")){
-      const audio = document.createElement("audio");
-      audio.className = "audio-player";
-      audio.controls = true;
-      audio.preload = "metadata";
-      audio.src = data.signedUrl;
-      audio.style.display = "block";
-      audio.style.width = "260px";
-      article.appendChild(audio);
-
-    }else{
-      const link = document.createElement("a");
-      link.className = "file-link";
-      link.href = data.signedUrl;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.textContent = "📎 " + (msg.file_name || "Baixar arquivo");
-      article.appendChild(link);
+    if(error){
+      console.error("Erro ao carregar arquivo:",error);
+      const unavailable = document.createElement("div");
+      unavailable.className = "file-link";
+      unavailable.textContent = "Não foi possível carregar este arquivo.";
+      article.appendChild(unavailable);
+    }else if(data?.signedUrl){
+      const type = msg.file_type || "";
+      if(type.startsWith("audio/")){
+        article.appendChild(createAudioPlayer(data.signedUrl));
+      }else if(type.startsWith("image/")){
+        const link = document.createElement("a");
+        link.href = data.signedUrl;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.className = "media-preview-link";
+        const image = document.createElement("img");
+        image.className = "chat-image";
+        image.src = data.signedUrl;
+        image.alt = msg.file_name || "Imagem compartilhada";
+        image.loading = "lazy";
+        link.appendChild(image);
+        article.appendChild(link);
+      }else if(type.startsWith("video/")){
+        const video = document.createElement("video");
+        video.className = "chat-video";
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.src = data.signedUrl;
+        article.appendChild(video);
+      }else{
+        const link = document.createElement("a");
+        link.className = "file-link";
+        link.href = data.signedUrl;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "📎 " + (msg.file_name || "Baixar arquivo");
+        article.appendChild(link);
+      }
     }
   }
-}
 
+  if(mine){
+    const actions = document.createElement("div");
+    actions.className = "message-actions";
+    if(msg.content){
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Editar";
+      edit.onclick = async () => {
+        const updated = prompt("Edite sua mensagem:",msg.content);
+        if(updated === null) return;
+        const content = updated.trim();
+        if(!content){notify("A mensagem não pode ficar vazia.");return;}
+        const {error} = await supabase.from("messages")
+          .update({content,edited_at:new Date().toISOString()})
+          .eq("id",msg.id).eq("sender_id",currentUser.id);
+        if(error) notify("Não foi possível editar: "+error.message);
+      };
+      actions.appendChild(edit);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Apagar";
+    remove.onclick = async () => {
+      if(!confirm("Apagar esta mensagem?")) return;
+      const {error} = await supabase.from("messages")
+        .delete().eq("id",msg.id).eq("sender_id",currentUser.id);
+      if(error) notify("Não foi possível apagar: "+error.message);
+    };
+    actions.appendChild(remove);
+    article.appendChild(actions);
+  }
 
   box.appendChild(article);
   box.scrollTop = box.scrollHeight;
+
+  if(!mine && document.hidden) showMessageNotification(sender,msg.content || "Enviou um arquivo");
+}
+
+function showMessageNotification(sender,body){
+  if(!("Notification" in window) || Notification.permission !== "granted") return;
+  const title = "ByLordChat · " + sender;
+  const options = {body:body || "Nova mensagem",icon:"./Designer.png",badge:"./Designer.png",tag:"bylordchat-message"};
+  if(navigator.serviceWorker?.getRegistration){
+    navigator.serviceWorker.getRegistration().then(reg=>reg?.showNotification(title,options));
+  }else{
+    new Notification(title,options);
+  }
 }
 
 $("composer").addEventListener("submit",async e=>{
@@ -715,25 +908,39 @@ $("toggle-camera").onclick=()=>{
 };
 $("share-screen").onclick=async()=>{
   if(!currentCall||!localStream)return;
-  if(!navigator.mediaDevices.getDisplayMedia){notify("Seu navegador não permite compartilhar tela neste dispositivo.");return;}
+  if(screenStream){
+    screenStream.getTracks().forEach(track=>track.stop());
+    return;
+  }
+  if(!navigator.mediaDevices.getDisplayMedia){
+    notify("Este navegador ou dispositivo não permite compartilhar tela.");
+    return;
+  }
   try{
-    const screen=await navigator.mediaDevices.getDisplayMedia({video:true});
-    const track=screen.getVideoTracks()[0];
+    screenStream=await navigator.mediaDevices.getDisplayMedia({video:true});
+    const track=screenStream.getVideoTracks()[0];
     for(const pc of peerConnections.values()){
       const sender=pc.getSenders().find(s=>s.track?.kind==="video");
       if(sender)await sender.replaceTrack(track);
     }
-    const localVideo=$("local-video");localVideo.srcObject=screen;
+    $("local-video").srcObject=screenStream;
+    $("share-screen").textContent="■ Parar compartilhamento";
     track.onended=async()=>{
       const camera=localStream?.getVideoTracks()[0];
       for(const pc of peerConnections.values()){
         const sender=pc.getSenders().find(s=>s.track?.kind==="video");
         if(sender&&camera)await sender.replaceTrack(camera);
       }
-      localVideo.srcObject=localStream;
+      $("local-video").srcObject=localStream;
+      screenStream=null;
+      $("share-screen").textContent="🖥️ Compartilhar tela";
+      setCallStatus("Compartilhamento de tela encerrado.");
     };
     setCallStatus("Compartilhando sua tela.");
-  }catch(error){notify("Compartilhamento cancelado ou não permitido.");}
+  }catch(error){
+    screenStream=null;
+    notify("Compartilhamento cancelado ou não permitido.");
+  }
 };
 $("call-file-button").onclick=()=>$("call-file").click();
 $("call-file").addEventListener("change",async()=>{
@@ -741,7 +948,7 @@ $("call-file").addEventListener("change",async()=>{
   if(!file||!currentCall)return;
   if(file.size>25*1024*1024){notify("O limite por arquivo é 25 MB.");return;}
   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-  const path=`calls/${currentCall.id}/${currentUser.id}/${Date.now()}_${safeName}`;
+  const path=`${currentRoom.id}/calls/${currentCall.id}/${currentUser.id}/${Date.now()}_${safeName}`;
   const {error}=await supabase.storage.from("chat-files").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});
   if(error){notify("Erro ao enviar arquivo: "+error.message);return;}
   const {data:signed,error:signedError}=await supabase.storage.from("chat-files").createSignedUrl(path,3600);
@@ -757,6 +964,8 @@ async function leaveCall(silent=false){
   try{
     if(callChannel){await supabase.removeChannel(callChannel);callChannel=null;}
     for(const id of [...peerConnections.keys()])closePeer(id);
+    if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;}
+    $("share-screen").textContent="🖥️ Compartilhar tela";
     if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
     $("local-video").srcObject=null;
     if(currentCall&&currentUser){
