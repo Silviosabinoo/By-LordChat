@@ -50,64 +50,50 @@
   <main id="app-screen" class="app-screen hidden">
     <aside class="sidebar">
       <div class="side-head">
-  <div class="brand-inline">
-    <img src="./logo-bylordchat.png" alt="ByLordChat" class="brand-logo-small">
-    <span>ByLordChat</span>
-  </div>
+        <div class="brand-inline">
+          <img src="./Designer.png" alt="ByLordChat" class="brand-logo-small">
+          <span>ByLordChat</span>
+        </div>
+        <div class="side-head-actions">
+          <button id="theme-toggle" class="icon-button" type="button" title="Alternar tema" aria-label="Alternar tema">☀️</button>
+          <button id="new-group" class="icon-button" type="button" title="Criar grupo" aria-label="Criar grupo">＋</button>
+        </div>
+      </div>
 
-  <button
-    id="theme-toggle"
-    class="icon-button"
-    type="button"
-    title="Alternar tema"
-    aria-label="Alternar tema"
-  >☀️</button>
-</div>
-        <button id="new-group" class="icon-button" title="Criar grupo" aria-label="Criar grupo">＋</button>
-      </div><button id="install-app" class="outline-button" type="button"
-style="width:calc(100% - 24px); margin:12px;">
-  📲 Instalar ByLordChat
-</button>
+      <button id="install-app" class="outline-button install-button" type="button">📲 Instalar ByLordChat</button>
+
+      <div class="user-strip">
         <div id="user-avatar" class="avatar">B</div>
-        <div class="user-meta"><strong id="user-name">Usuário</strong><small id="user-email"></small></div>
-      <div id="phone-settings" style="padding:12px; margin:10px 0; border:1px solid #334155; border-radius:10px;">
-  <strong>📱 Verificação de telefone</strong>
-
-  <input
-    id="phone-number"
-    type="tel"
-    placeholder="+5531999999999"
-    style="width:100%; box-sizing:border-box; margin-top:10px; padding:10px;"
-  >
-
-  <button id="phone-request-code" type="button" style="width:100%; margin-top:8px;">
-    Gerar código de teste
-  </button>
-
-  <div id="phone-code-area" hidden style="margin-top:10px;">
-    <p>Digite o código de 6 números:</p>
-    <input
-      id="phone-code"
-      type="text"
-      inputmode="numeric"
-      maxlength="6"
-      placeholder="000000"
-      style="width:100%; box-sizing:border-box; padding:10px;"
-    >
-    <button id="phone-verify-code" type="button" style="width:100%; margin-top:8px;">
-      Verificar código
-    </button>
-  </div>
-
-  <small id="phone-status" style="display:block; margin-top:10px;">
-    Informe seu telefone com código do país.
-  </small>
-</div>
+        <div class="user-meta">
+          <strong id="user-name">Usuário</strong>
+          <small id="user-email"></small>
+        </div>
         <button id="logout" class="quiet-button" title="Sair" type="button">Sair</button>
       </div>
+
+      <div class="profile-tools">
+        <input id="profile-photo-input" type="file" accept="image/*" class="hidden">
+        <input id="profile-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
+        <button id="profile-photo-button" class="outline-button" type="button">📁 Escolher foto</button>
+        <button id="profile-camera-button" class="outline-button" type="button">📷 Tirar foto</button>
+      </div>
+      <button id="notification-button" class="outline-button notification-button" type="button">🔔 Ativar notificações</button>
+
+      <div id="phone-settings" style="padding:12px; margin:10px 12px; border:1px solid #334155; border-radius:10px;">
+        <strong>📱 Verificação de telefone</strong>
+        <input id="phone-number" type="tel" placeholder="+5531999999999" style="width:100%; box-sizing:border-box; margin-top:10px; padding:10px;">
+        <button id="phone-request-code" type="button" style="width:100%; margin-top:8px;">Gerar código de teste</button>
+        <div id="phone-code-area" hidden style="margin-top:10px;">
+          <p>Digite o código de 6 números:</p>
+          <input id="phone-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%; box-sizing:border-box; padding:10px;">
+          <button id="phone-verify-code" type="button" style="width:100%; margin-top:8px;">Verificar código</button>
+        </div>
+        <small id="phone-status" style="display:block; margin-top:10px;">Informe seu telefone com código do país.</small>
+      </div>
+
       <div class="section-label">SUAS CONVERSAS</div>
       <div id="room-list" class="room-list"><div class="empty-small">Carregando conversas...</div></div>
-      <div class="sidebar-foot">ByLordChat · versão inicial</div>
+      <div class="sidebar-foot">ByLordChat · versão atualizada</div>
     </aside>
 
     <section class="chat-area">
@@ -133,7 +119,7 @@ style="width:calc(100% - 24px); margin:12px;">
 <div id="messages" class="messages hidden"></div>
 
 <form id="composer" class="composer hidden">
-  <input id="file-input" type="file" class="hidden">
+  <input id="file-input" type="file" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip" class="hidden">
 
   <button id="attach-file" class="attach-button" type="button" title="Anexar arquivo">
     ＋
@@ -188,6 +174,7 @@ style="width:calc(100% - 24px); margin:12px;">
       <button type="button" id="close-call" class="icon-button" aria-label="Fechar">×</button>
     </div>
     <div id="call-status" class="call-status">Aguardando participantes...</div>
+    <p class="call-help">O compartilhamento de tela depende do suporte do navegador e pode não estar disponível em celulares.</p>
     <div id="call-videos" class="call-videos">
       <div class="video-tile"><video id="local-video" autoplay playsinline muted></video><span>Você</span></div>
     </div>
