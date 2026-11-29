@@ -11,7 +11,7 @@
   "theme_color": "#101827",
   "icons": [
     {
-      "src": "./logo-bylordchat.png",
+      "src": "./Designer.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
