@@ -69,7 +69,78 @@ async function enterApp(){
   await loadRooms();subscribeRooms();await loadPhoneSettings();
 }
 async function loadPhoneSettings(){
-  console.log("Área de configuração do telefone carregada.");
+  const phoneInput = $("phone-number");
+  const codeInput = $("phone-code");
+  const codeArea = $("phone-code-area");
+  const status = $("phone-status");
+  const requestButton = $("phone-request-code");
+  const verifyButton = $("phone-verify-code");
+
+  if(!phoneInput || !codeInput || !codeArea || !status ||
+     !requestButton || !verifyButton) return;
+
+  requestButton.onclick = async () => {
+    const phone = phoneInput.value.trim();
+
+    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
+      status.textContent = "Informe o telefone com código do país. Exemplo: +5531999999999";
+      return;
+    }
+
+    status.textContent = "Gerando código...";
+
+    const {data, error} = await supabase.rpc(
+      "request_phone_test_code",
+      {p_phone: phone}
+    );
+
+    if(error){
+      status.textContent = "Erro: " + error.message;
+      return;
+    }
+
+    codeArea.hidden = false;
+    codeInput.value = "";
+    status.textContent = "Código de teste: " + data +
+      " — válido por 10 minutos. Nenhum SMS foi enviado.";
+  };
+
+  verifyButton.onclick = async () => {
+    const phone = phoneInput.value.trim();
+    const code = codeInput.value.trim();
+
+    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
+      status.textContent = "Informe um telefone válido.";
+      return;
+    }
+
+    if(!/^[0-9]{6}$/.test(code)){
+      status.textContent = "Digite os 6 números do código.";
+      return;
+    }
+
+    status.textContent = "Verificando código...";
+
+    const {data, error} = await supabase.rpc(
+      "verify_phone_test_code",
+      {
+        p_phone: phone,
+        p_code: code
+      }
+    );
+
+    if(error){
+      status.textContent = "Erro: " + error.message;
+      return;
+    }
+
+    if(data === true){
+      status.textContent = "Código validado no modo de teste. Isso ainda não comprova a posse do telefone por SMS.";
+    }else{
+      status.textContent = "Código incorreto, expirado ou com limite de tentativas atingido.";
+    }
+  };
+}
 }
 $("logout").onclick=()=>supabase.auth.signOut();
 
