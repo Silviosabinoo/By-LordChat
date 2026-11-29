@@ -1,0 +1,20 @@
+
+{
+  "name": "ByLordChat",
+  "short_name": "ByLordChat",
+  "description": "Aplicativo de comunicação ByLordChat",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "./logo-bylordchat.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
