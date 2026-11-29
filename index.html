@@ -129,13 +129,27 @@ style="width:calc(100% - 24px); margin:12px;">
         <p>Crie um grupo ou selecione uma conversa na barra lateral.</p>
         <button id="welcome-create" class="primary" type="button">＋ Criar primeiro grupo</button>
       </div>
-      <div id="messages" class="messages hidden"></div>
-      <form id="composer" class="composer hidden">
-        <input id="file-input" type="file" class="hidden">
-        <button id="attach-file" class="attach-button" type="button" title="Anexar arquivo">＋</button>
-        <textarea id="message-input" rows="1" placeholder="Escreva uma mensagem..." maxlength="5000"></textarea>
-        <button id="send-message" class="send-button" type="submit" aria-label="Enviar mensagem">➤</button>
-      </form>
+      
+<div id="messages" class="messages hidden"></div>
+
+<form id="composer" class="composer hidden">
+  <input id="file-input" type="file" class="hidden">
+
+  <button id="attach-file" class="attach-button" type="button" title="Anexar arquivo">
+    ＋
+  </button>
+
+  <button id="record-audio" class="attach-button" type="button" title="Gravar áudio" aria-label="Gravar áudio">
+    🎙️
+  </button>
+
+  <textarea id="message-input" rows="1" placeholder="Escreva uma mensagem..." maxlength="5000"></textarea>
+
+  <button id="send-message" class="send-button" type="submit" aria-label="Enviar mensagem">
+    ➤
+  </button>
+</form>
+
       <div id="app-notice" class="app-notice" aria-live="polite"></div>
     </section>
   </main>
