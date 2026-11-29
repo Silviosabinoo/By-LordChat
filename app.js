@@ -71,7 +71,7 @@ async function enterApp(){
 $("logout").onclick=()=>supabase.auth.signOut();
 
 async function loadRooms(){
-  const {data,error}=await supabase.from("room_members").select("room_id,rooms(id,name,created_at)").eq("user_id",currentUser.id);
+  const {data,error}=await supabase.from("room_members").select("room_id,role,rooms(id,name,created_at,created_by)").eq("user_id",currentUser.id);
   if(error){notify("Não foi possível carregar grupos: "+error.message);return;}
   rooms=(data||[]).map(x=>x.rooms?({...x.rooms,my_role:x.role,is_creator:x.rooms.created_by===currentUser.id}):null).filter(Boolean).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   renderRooms();
