@@ -276,6 +276,153 @@ $("composer").addEventListener("submit",async e=>{
 });
 $("attach-file").onclick=()=>$("file-input").click();
 $("file-input").addEventListener("change",async()=>{
+  
+/* GRAVAÇÃO E ENVIO DE ÁUDIO */
+let audioRecorder = null;
+let audioChunks = [];
+let audioStream = null;
+let audioRoomId = null;
+
+$("record-audio").onclick = async () => {
+  const button = $("record-audio");
+
+  if (audioRecorder && audioRecorder.state === "recording") {
+    button.disabled = true;
+    audioRecorder.stop();
+    return;
+  }
+
+  if (!currentRoom) {
+    notify("Selecione uma conversa primeiro.");
+    return;
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    notify("Seu navegador não oferece suporte à gravação de áudio.");
+    return;
+  }
+
+  try {
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+    const roomId = currentRoom.id;
+    audioRoomId = roomId;
+    audioChunks = [];
+
+    let options = {};
+    const formats = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/ogg;codecs=opus",
+      "audio/mp4"
+    ];
+
+    for (const format of formats) {
+      if (MediaRecorder.isTypeSupported(format)) {
+        options.mimeType = format;
+        break;
+      }
+    }
+
+    const recorder = new MediaRecorder(audioStream, options);
+    audioRecorder = recorder;
+
+    recorder.ondataavailable = event => {
+      if (event.data && event.data.size > 0) {
+        audioChunks.push(event.data);
+      }
+    };
+
+    recorder.onstop = async () => {
+      try {
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(audioChunks, { type: mimeType });
+
+        if (!blob.size) {
+          notify("Nenhum áudio foi gravado.");
+          return;
+        }
+
+        if (blob.size > 25 * 1024 * 1024) {
+          notify("O áudio ultrapassou o limite de 25 MB.");
+          return;
+        }
+
+        const extension = mimeType.includes("ogg") ? "ogg" :
+          mimeType.includes("mp4") ? "m4a" : "webm";
+
+        const fileName = "audio_" + Date.now() + "." + extension;
+        const path = `${roomId}/${currentUser.id}/${Date.now()}_${fileName}`;
+
+        notify("Enviando áudio...");
+
+        const { error: uploadError } = await supabase.storage
+          .from("chat-files")
+          .upload(path, blob, {
+            upsert: false,
+            contentType: mimeType
+          });
+
+        if (uploadError) {
+          notify("Erro ao enviar áudio: " + uploadError.message);
+          return;
+        }
+
+        const { error } = await supabase.from("messages").insert({
+          room_id: roomId,
+          sender_id: currentUser.id,
+          content: "",
+          file_path: path,
+          file_name: fileName,
+          file_type: mimeType
+        });
+
+        if (error) {
+          notify("Áudio enviado, mas não foi possível publicar: " + error.message);
+          return;
+        }
+
+        notify("Áudio enviado com sucesso!");
+
+      } catch (error) {
+        console.error(error);
+        notify("Não foi possível enviar o áudio.");
+      } finally {
+        audioStream?.getTracks().forEach(track => track.stop());
+        audioStream = null;
+        audioRecorder = null;
+        audioChunks = [];
+        audioRoomId = null;
+        button.disabled = false;
+        button.textContent = "🎙️";
+        button.title = "Gravar áudio";
+      }
+    };
+
+    recorder.onerror = () => {
+      notify("Erro durante a gravação.");
+      audioStream?.getTracks().forEach(track => track.stop());
+      audioStream = null;
+      audioRecorder = null;
+      button.disabled = false;
+      button.textContent = "🎙️";
+    };
+
+    recorder.start();
+    button.textContent = "⏹️";
+    button.title = "Parar gravação";
+    notify("Gravando áudio. Clique novamente para enviar.");
+
+  } catch (error) {
+    console.error(error);
+    notify("Não foi possível acessar o microfone. Verifique a permissão do navegador.");
+    audioStream?.getTracks().forEach(track => track.stop());
+    audioStream = null;
+    audioRecorder = null;
+    button.textContent = "🎙️";
+  }
+};
+
   const file=$("file-input").files[0];if(!file||!currentRoom)return;
   if(file.size>25*1024*1024){notify("O limite por arquivo é 25 MB.");$("file-input").value="";return;}
   notify("Enviando arquivo...");
