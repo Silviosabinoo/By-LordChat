@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "bylordchat-v2";
+const CACHE_NAME = "bylordchat-v3";
 
 const FILES_TO_CACHE = [
   "./",
