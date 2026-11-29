@@ -127,32 +127,6 @@
   <div id="call-files-list"></div>
 </dialog>
 
-<dialog id="call-dialog" class="modal" style="width:95%;max-width:1000px">
-  <div class="modal-head">
-    <h2>📹 Videoconferência ByLordChat</h2>
-    <button type="button" id="close-call" class="icon-button">×</button>
-  </div>
-
-  <div id="call-status" style="padding:10px">
-    Aguardando participantes...
-  </div>
-
-  <div id="call-videos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-height:55vh;overflow:auto">
-    <video id="local-video" autoplay playsinline muted style="width:100%;background:#111;border-radius:12px"></video>
-  </div>
-
-  <div class="modal-actions" style="display:flex;flex-wrap:wrap;gap:8px">
-    <button type="button" id="toggle-mic" class="outline-button">🎤 Microfone</button>
-    <button type="button" id="toggle-camera" class="outline-button">📷 Câmera</button>
-    <button type="button" id="share-screen" class="outline-button">🖥️ Compartilhar tela</button>
-    <button type="button" id="call-file-button" class="outline-button">📎 Enviar arquivo</button>
-    <input type="file" id="call-file" hidden>
-    <button type="button" id="leave-call" class="primary">Encerrar chamada</button>
-  </div>
-
-  <div id="call-files-list"></div>
-</dialog>
-
   <script type="module" src="./app.js"></script>
 </body>
 </html>
