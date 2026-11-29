@@ -234,3 +234,53 @@ async function shareCallScreen() {
 }
 
 document.getElementById("share-screen")?.addEventListener("click", shareCallScreen);
+async function sendCallFile(file) {
+  if (!file || !currentCall || !currentUser) {
+    notify("Entre em uma chamada antes de enviar arquivos.");
+    return;
+  }
+
+  const path = `${currentCall.id}/${Date.now()}_${file.name}`;
+
+  const { error } = await supabase.storage
+    .from("chat-files")
+    .upload(path, file);
+
+  if (error) {
+    notify("Erro ao enviar arquivo: " + error.message);
+    return;
+  }
+
+  const { data } = supabase.storage
+    .from("chat-files")
+    .getPublicUrl(path);
+
+  const { error: signalError } = await supabase
+    .from("call_signals")
+    .insert({
+      call_id: currentCall.id,
+      sender_id: currentUser.id,
+      signal_type: "file",
+      payload: {
+        name: file.name,
+        url: data.publicUrl
+      }
+    });
+
+  if (signalError) {
+    notify("Arquivo enviado, mas não foi possível avisar os participantes.");
+    return;
+  }
+
+  notify("Arquivo enviado!");
+}
+
+document.getElementById("call-file-button")?.addEventListener("click", () => {
+  document.getElementById("call-file")?.click();
+});
+
+document.getElementById("call-file")?.addEventListener("change", event => {
+  const file = event.target.files?.[0];
+  if (file) sendCallFile(file);
+  event.target.value = "";
+});
