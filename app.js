@@ -202,3 +202,35 @@ document.getElementById("toggle-camera")?.addEventListener("click", () => {
   const track = localStream.getVideoTracks()[0];
   if (track) track.enabled = !track.enabled;
 });
+async function shareCallScreen() {
+  try {
+    const screenStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true
+    });
+
+    const screenTrack = screenStream.getVideoTracks()[0];
+
+    for (const peer of peerConnections.values()) {
+      const sender = peer.getSenders().find(s => s.track?.kind === "video");
+      if (sender) await sender.replaceTrack(screenTrack);
+    }
+
+    const video = document.getElementById("local-video");
+    if (video) video.srcObject = screenStream;
+
+    screenTrack.onended = () => {
+      if (video && localStream) video.srcObject = localStream;
+      peerConnections.forEach(peer => {
+        const sender = peer.getSenders().find(s => s.track?.kind === "video");
+        const cameraTrack = localStream?.getVideoTracks()[0];
+        if (sender && cameraTrack) sender.replaceTrack(cameraTrack);
+      });
+    };
+
+    updateCallStatus("Compartilhamento de tela ativo!");
+  } catch (error) {
+    updateCallStatus("Compartilhamento de tela cancelado ou indisponível.");
+  }
+}
+
+document.getElementById("share-screen")?.addEventListener("click", shareCallScreen);
