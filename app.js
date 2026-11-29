@@ -241,25 +241,38 @@ async function appendMessage(msg){
 
     if(!error && data?.signedUrl){
 
-      if(msg.file_type && msg.file_type.startsWith("audio/")){
-        const audio = document.createElement("audio");
-        audio.className = "audio-player";
-        audio.controls = true;
-        audio.preload = "none";
-        audio.src = data.signedUrl;
-        article.appendChild(audio);
+   
+if(msg.file_path){
+  const {data,error} = await supabase.storage
+    .from("chat-files")
+    .createSignedUrl(msg.file_path,3600);
 
-      }else{
-        const link = document.createElement("a");
-        link.className = "file-link";
-        link.href = data.signedUrl;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = "📎 " + (msg.file_name || "Baixar arquivo");
-        article.appendChild(link);
-      }
+  if(error){
+    console.error("Erro ao carregar arquivo:",error);
+  }else if(data?.signedUrl){
+
+    if(msg.file_type && msg.file_type.startsWith("audio/")){
+      const audio = document.createElement("audio");
+      audio.className = "audio-player";
+      audio.controls = true;
+      audio.preload = "metadata";
+      audio.src = data.signedUrl;
+      audio.style.display = "block";
+      audio.style.width = "260px";
+      article.appendChild(audio);
+
+    }else{
+      const link = document.createElement("a");
+      link.className = "file-link";
+      link.href = data.signedUrl;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "📎 " + (msg.file_name || "Baixar arquivo");
+      article.appendChild(link);
     }
   }
+}
+
 
   box.appendChild(article);
   box.scrollTop = box.scrollHeight;
