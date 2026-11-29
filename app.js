@@ -509,3 +509,31 @@ async function leaveCall(silent=false){
 }
 $("app-screen").addEventListener("keydown",e=>{if(e.key==="Escape"&&currentCall)leaveCall(true);});
 start();
+
+/* ALTERNAR TEMA CLARO E ESCURO */
+(function(){
+  const button = document.getElementById("theme-toggle");
+  if(!button) return;
+
+  const savedTheme = localStorage.getItem("bylordchat-theme") || "dark";
+
+  document.documentElement.setAttribute(
+    "data-theme",
+    savedTheme === "light" ? "light" : "dark"
+  );
+
+  button.textContent = savedTheme === "light" ? "🌙" : "☀️";
+
+  button.addEventListener("click", function(){
+    const currentTheme =
+      document.documentElement.getAttribute("data-theme");
+
+    const newTheme = currentTheme === "light" ? "dark" : "light";
+
+    document.documentElement.setAttribute("data-theme", newTheme);
+    localStorage.setItem("bylordchat-theme", newTheme);
+
+    button.textContent = newTheme === "light" ? "🌙" : "☀️";
+  });
+})();
+
