@@ -144,11 +144,23 @@ async function loadPhoneSettings(){
       return;
     }
 
-    if(data === true){
-      status.textContent = "Código validado no modo de teste. Isso ainda não comprova a posse do telefone por SMS.";
-    }else{
-      status.textContent = "Código incorreto, expirado ou com limite de tentativas atingido.";
-    }
+  if(data === true){
+
+  const {error:saveError} = await supabase
+    .from("profiles")
+    .update({phone:phone})
+    .eq("id",currentUser.id);
+
+  if(saveError){
+    status.textContent = "Código validado, mas não foi possível salvar o telefone: " + saveError.message;
+    return;
+  }
+
+  status.textContent = "Telefone salvo e código validado no modo de teste. Isso ainda não comprova a posse do telefone por SMS.";
+
+}else{
+  status.textContent = "Código incorreto, expirado ou com limite de tentativas atingido.";
+}
   };
 }
 /* PERFIL: foto da galeria ou câmera */
