@@ -317,7 +317,7 @@ function createAudioPlayer(url){
   return wrap;
 }
 
-async function appendMessage(msg){
+async function appendMessage(msg,{notifyNew=false}={}){
   if(!currentRoom || msg.room_id !== currentRoom.id) return;
   const box = $("messages");
   if(box.querySelector(".empty-small")) box.innerHTML = "";
@@ -457,15 +457,27 @@ async function appendMessage(msg){
   box.appendChild(article);
   box.scrollTop = box.scrollHeight;
 
-  if(!mine && document.hidden) showMessageNotification(sender,msg.content || "Enviou um arquivo");
+ if(notifyNew && !mine && document.hidden) {
+  showMessageNotification(sender,msg.content || "Enviou um arquivo",msg.id);
+}
 }
 
-function showMessageNotification(sender,body){
+function showMessageNotification(sender,body,messageId){
   if(!("Notification" in window) || Notification.permission !== "granted") return;
+
   const title = "ByLordChat · " + sender;
-  const options = {body:body || "Nova mensagem",icon:"./Designer.png",badge:"./Designer.png",tag:"bylordchat-message"};
+  const options = {
+    body:body || "Nova mensagem",
+    icon:"./Designer.png",
+    badge:"./Designer.png",
+    tag:"bylordchat-message-" + (messageId || Date.now())
+  };
+
   if(navigator.serviceWorker?.getRegistration){
-    navigator.serviceWorker.getRegistration().then(reg=>reg?.showNotification(title,options));
+    navigator.serviceWorker.getRegistration().then(reg=>{
+      if(reg) return reg.showNotification(title,options);
+      new Notification(title,options);
+    }).catch(()=>new Notification(title,options));
   }else{
     new Notification(title,options);
   }
@@ -793,8 +805,12 @@ function makePeer(peerId){
   if(peerConnections.has(peerId))return peerConnections.get(peerId);
   const pc=new RTCPeerConnection(rtcConfig);
   peerConnections.set(peerId,pc);
-  for(const track of localStream.getTracks())pc.addTrack(track,localStream);
-  pc.onicecandidate=event=>{
+for(const track of localStream.getTracks()) pc.addTrack(track,localStream);
+
+// Reserva uma faixa de vídeo para permitir o compartilhamento de tela.
+if(!localStream.getVideoTracks().length){
+  pc.addTransceiver("video",{direction:"sendrecv"});
+}  pc.onicecandidate=event=>{
     if(event.candidate)sendSignal("ice",peerId,{candidate:event.candidate.toJSON()});
   };
   pc.ontrack=event=>{
@@ -877,7 +893,14 @@ async function joinCall(call){
   $("call-files-list").innerHTML="";
   $("call-videos").querySelectorAll(".video-tile:not(:first-child)").forEach(el=>el.remove());
   showCallDialog();setCallStatus("Solicitando acesso à câmera e ao microfone...");
-  const ok=await getMedia();if(!ok){currentCall=null;return;}
+ const ok=await getMedia();
+if(!ok){
+  currentCall=null;
+  if($("call-dialog").open) $("call-dialog").close();
+  $("local-video").srcObject=null;
+  setCallStatus("Não foi possível entrar na chamada.");
+  return;
+}
   await setupCallRealtime();
 }
 async function startOrJoinCall(){
@@ -920,17 +943,19 @@ $("share-screen").onclick=async()=>{
     screenStream=await navigator.mediaDevices.getDisplayMedia({video:true});
     const track=screenStream.getVideoTracks()[0];
     for(const pc of peerConnections.values()){
-      const sender=pc.getSenders().find(s=>s.track?.kind==="video");
-      if(sender)await sender.replaceTrack(track);
-    }
+  const transceiver=pc.getTransceivers().find(t=>t.receiver?.track?.kind==="video");
+  const sender=transceiver?.sender || pc.getSenders().find(s=>s.track?.kind==="video");
+  if(sender) await sender.replaceTrack(track);
+}
     $("local-video").srcObject=screenStream;
     $("share-screen").textContent="■ Parar compartilhamento";
     track.onended=async()=>{
-      const camera=localStream?.getVideoTracks()[0];
-      for(const pc of peerConnections.values()){
-        const sender=pc.getSenders().find(s=>s.track?.kind==="video");
-        if(sender&&camera)await sender.replaceTrack(camera);
-      }
+      const camera=localStream?.getVideoTracks()[0] || null;
+for(const pc of peerConnections.values()){
+  const transceiver=pc.getTransceivers().find(t=>t.receiver?.track?.kind==="video");
+  const sender=transceiver?.sender || pc.getSenders().find(s=>s.track?.kind==="video");
+  if(sender) await sender.replaceTrack(camera);
+}
       $("local-video").srcObject=localStream;
       screenStream=null;
       $("share-screen").textContent="🖥️ Compartilhar tela";
