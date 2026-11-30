@@ -89,7 +89,27 @@ async function loadPhoneSettings(){
 
   if(!phoneInput || !codeInput || !codeArea || !status ||
      !requestButton || !verifyButton) return;
+  const {data: savedProfile, error: profileError} = await supabase
+    .from("profiles")
+    .select("phone")
+    .eq("id", currentUser.id)
+    .maybeSingle();
 
+  if(profileError){
+    status.textContent = "Não foi possível consultar o telefone salvo.";
+    return;
+  }
+
+  if(savedProfile?.phone){
+    phoneInput.value = savedProfile.phone;
+    phoneInput.disabled = true;
+    codeInput.disabled = true;
+    requestButton.disabled = true;
+    verifyButton.disabled = true;
+    codeArea.hidden = true;
+    status.textContent = "Telefone já cadastrado e validado nesta conta.";
+    return;
+  }
   requestButton.onclick = async () => {
     const phone = phoneInput.value.trim();
 
