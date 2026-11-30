@@ -75,6 +75,7 @@ async function enterApp(){
   subscribePresence();
 const {data:profile}=await supabase.from("profiles").select("display_name,email,avatar_url,phone").eq("id",currentUser.id).maybeSingle();
   const name=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Usuário";
+  const phoneAlreadySaved = !!profile?.phone;
   $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";setAvatarElement($("user-avatar"),profile?.avatar_url,name);
   await loadRooms();subscribeRooms();await loadPhoneSettings();
 }
