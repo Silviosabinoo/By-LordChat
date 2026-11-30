@@ -262,7 +262,7 @@ function subscribeRooms(){
 function subscribeMessages(){
   if(messageChannel)supabase.removeChannel(messageChannel);
   messageChannel=supabase.channel("messages-"+currentRoom.id)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new))
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new,{notifyNew:true}))
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new))
     .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>{
       const id=payload.old?.id;
