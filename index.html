@@ -1,309 +1,442 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ByLordChat">
+
   <title>ByLordChat</title>
+
   <link rel="stylesheet" href="./styles.css">
-  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#101827">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ByLordChat">
-<link rel="apple-touch-icon" href="./Designer.png">
   <link rel="stylesheet" href="./chamada-extra.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./Designer.png">
 </head>
+
 <body>
+
   <div id="config-screen" class="config-screen hidden">
     <div class="config-card">
       <img src="./Designer.png" alt="ByLordChat" class="brand-logo">
       <h1>Conectar o ByLordChat</h1>
-      <p>Informe as chaves públicas do Supabase. Elas ficam salvas somente neste navegador.</p>
-      <label>URL do projeto Supabase<input id="supabase-url" type="url" placeholder="https://seuprojeto.supabase.co"></label>
-      <label>Chave pública<input id="supabase-key" type="text" placeholder="sb_publishable_... ou chave anon"></label>
+      <p>Informe as chaves públicas do Supabase.</p>
+
+      <label>
+        URL do projeto Supabase
+        <input id="supabase-url" type="url"
+          placeholder="https://seuprojeto.supabase.co">
+      </label>
+
+      <label>
+        Chave pública
+        <input id="supabase-key" type="text"
+          placeholder="sb_publishable_... ou chave anon">
+      </label>
+
       <button id="save-config" class="primary">Conectar</button>
       <p class="hint">Nunca coloque a chave service_role neste arquivo.</p>
     </div>
   </div>
+
   <main id="auth-screen" class="auth-screen hidden">
     <section class="auth-card">
-<img src="./Designer.png" alt="ByLordChat" class="brand-logo">
+
+      <img src="./Designer.png" alt="ByLordChat" class="brand-logo">
       <h1>ByLordChat</h1>
       <p class="muted">Converse, compartilhe e trabalhe em equipe.</p>
+
       <div class="tabs">
         <button id="tab-login" class="tab active" type="button">Entrar</button>
         <button id="tab-register" class="tab" type="button">Criar conta</button>
       </div>
-      <form id="auth-form">
-       <label id="name-wrap" class="hidden">
-  Seu nome
-  <input id="display-name" autocomplete="name" placeholder="Como quer ser chamado?">
-</label>
 
-<label id="phone-wrap" class="hidden">
-  Número de telefone
-  <input
-    id="signup-phone"
-    type="tel"
-    autocomplete="tel"
-    placeholder="+55 31 99999-9999"
-  >
-</label>
-        <label>E-mail<input id="email" type="email" autocomplete="email" required placeholder="voce@email.com"></label>
-        <label>Senha<input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></label>
-        <button id="auth-submit" class="primary full" type="submit">Entrar</button>
+      <form id="auth-form">
+
+        <label id="name-wrap" class="hidden">
+          Seu nome
+          <input id="display-name" autocomplete="name"
+            placeholder="Como quer ser chamado?">
+        </label>
+
+        <label id="phone-wrap" class="hidden">
+          Número de telefone
+          <input id="signup-phone" type="tel"
+            autocomplete="tel" placeholder="+55 31 99999-9999">
+        </label>
+
+        <label>
+          E-mail
+          <input id="email" type="email" autocomplete="email"
+            required placeholder="voce@email.com">
+        </label>
+
+        <label>
+          Senha
+          <input id="password" type="password"
+            autocomplete="current-password" minlength="6"
+            required placeholder="Mínimo de 6 caracteres">
+        </label>
+
+        <button id="auth-submit" class="primary full" type="submit">
+          Entrar
+        </button>
       </form>
+
       <p id="auth-message" class="notice" aria-live="polite"></p>
       <p class="hint">Ao criar uma conta, você concorda em usar o serviço de forma responsável.</p>
     </section>
   </main>
 
   <main id="app-screen" class="app-screen hidden">
+
     <aside class="sidebar">
+
       <div class="side-head">
         <div class="brand-inline">
           <img src="./Designer.png" alt="ByLordChat" class="brand-logo-small">
           <span>ByLordChat</span>
         </div>
+
         <div class="side-head-actions">
-          <button id="theme-toggle" class="icon-button" type="button" title="Alternar tema" aria-label="Alternar tema">☀️</button>
-          <button id="new-group" class="icon-button" type="button" title="Criar grupo" aria-label="Criar grupo">＋</button>
+          <button id="theme-toggle" class="icon-button"
+            type="button" title="Alternar tema">☀️</button>
+
+          <button id="new-group" class="icon-button"
+            type="button" title="Criar grupo">＋</button>
         </div>
       </div>
 
-      <button id="install-app" class="outline-button install-button" type="button">📲 Instalar ByLordChat</button>
+      <button id="install-app" class="outline-button install-button"
+        type="button">📲 Instalar ByLordChat</button>
 
+      <div class="user-strip">
+        <div id="user-avatar" class="avatar">B</div>
 
+        <div class="user-meta">
+          <strong id="user-name">Usuário</strong>
+          <small id="user-email"></small>
 
-<div class="user-strip">
-  <div id="user-avatar" class="avatar">B</div>
+          <button id="add-friend-button" class="quiet-button"
+            type="button">＋ Adicionar amigo</button>
+        </div>
+      </div>
 
-  <div class="user-meta">
-    <strong id="user-name">Usuário</strong>
-    <small id="user-email"></small>
+      <button id="logout" class="quiet-button"
+        title="Sair" type="button">Sair</button>
 
-    <button id="add-friend-button" class="quiet-button" type="button">
-      ＋ Adicionar amigo
-    </button>
-  </div>
-</div>
+      <div id="friends-area" class="friends-area">
+        <h3>Meus amigos</h3>
+        <div id="friends-list">
+          <p>Nenhum amigo adicionado ainda.</p>
+        </div>
+      </div>
 
-<button id="logout" class="quiet-button" title="Sair" type="button">Sair</button>
+      <div class="profile-tools">
+        <input id="profile-photo-input" type="file"
+          accept="image/*" class="hidden">
 
-<div id="friends-area" class="friends-area">
-  <h3>Meus amigos</h3>
-  <div id="friends-list">
-    <p>Nenhum amigo adicionado ainda.</p>
-  </div>
-</div>
+        <input id="profile-camera-input" type="file"
+          accept="image/*" capture="environment" class="hidden">
 
-<div class="profile-tools">
-  <input id="profile-photo-input" type="file" accept="image/*" class="hidden">
-  <input id="profile-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
-  <button id="profile-photo-button" class="outline-button" type="button">📁 Escolher foto</button>
-  <button id="profile-camera-button" class="outline-button" type="button">📷 Tirar foto</button>
-</div>
+        <button id="profile-photo-button" class="outline-button"
+          type="button">📁 Escolher foto</button>
 
-<button id="notification-button" class="outline-button notification-button" type="button">🔔 Ativar notificações</button>
+        <button id="profile-camera-button" class="outline-button"
+          type="button">📷 Tirar foto</button>
+      </div>
 
-<details id="settings-area" style="margin:10px 12px; padding:12px; border:1px solid #334155; border-radius:10px;">
-  <summary style="cursor:pointer; font-weight:bold;">⚙️ Configurações</summary>
+      <button id="notification-button"
+        class="outline-button notification-button"
+        type="button">🔔 Ativar notificações</button>
 
-  <div id="phone-settings" style="padding:12px;">
-    <strong>📱 Cadastro e verificação de telefone</strong>
+      <details id="settings-area"
+        style="margin:10px 12px;padding:12px;border:1px solid #334155;border-radius:10px;">
 
-    <input id="phone-number" type="tel" placeholder="+5531999999999" style="width:100%; box-sizing:border-box; margin-top:10px; padding:10px;">
+        <summary style="cursor:pointer;font-weight:bold;">
+          ⚙️ Configurações
+        </summary>
 
-    <button id="phone-request-code" type="button" style="width:100%; margin-top:8px;">Salvar telefone</button>
+        <div id="phone-settings" style="padding:12px;">
+          <strong>📱 Cadastro de telefone</strong>
 
-    <div id="phone-code-area" hidden style="margin-top:10px;">
-      <p>Digite o código de 6 números:</p>
-      <input id="phone-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%; box-sizing:border-box; padding:10px;">
-      <button id="phone-verify-code" type="button" style="width:100%; margin-top:8px;">Verificar código</button>
-    </div>
+          <input id="phone-number" type="tel"
+            placeholder="+5531999999999"
+            style="width:100%;box-sizing:border-box;margin-top:10px;padding:10px;">
 
-    <small id="phone-status" style="display:block; margin-top:10px;">Informe seu telefone com código do país.</small>
-  </div>
-</details>
+          <button id="phone-request-code" type="button"
+            style="width:100%;margin-top:8px;">
+            Salvar telefone
+          </button>
+
+          <div id="phone-code-area" hidden>
+            <input id="phone-code" type="text">
+            <button id="phone-verify-code" type="button">
+              Verificar código
+            </button>
+          </div>
+
+          <small id="phone-status"
+            style="display:block;margin-top:10px;">
+            Informe seu telefone com código do país.
+          </small>
+        </div>
+      </details>
+
       <div class="section-label">SUAS CONVERSAS</div>
-      <div id="room-list" class="room-list"><div class="empty-small">Carregando conversas...</div></div>
+
+      <div id="room-list" class="room-list">
+        <div class="empty-small">Carregando conversas...</div>
+      </div>
+
       <div class="sidebar-foot">ByLordChat · versão atualizada</div>
     </aside>
 
     <section class="chat-area">
+
       <header class="chat-header">
-        <button id="mobile-back" class="icon-button mobile-only" aria-label="Voltar" type="button">‹</button>
+        <button id="mobile-back" class="icon-button mobile-only"
+          aria-label="Voltar" type="button">‹</button>
+
         <div class="chat-heading">
           <div id="room-avatar" class="avatar room-avatar">#</div>
-          <div><h2 id="room-title">Bem-vindo ao ByLordChat</h2><p id="room-subtitle">Selecione uma conversa para começar</p></div>
+
+          <div>
+            <h2 id="room-title">Bem-vindo ao ByLordChat</h2>
+            <p id="room-subtitle">Selecione uma conversa para começar</p>
+          </div>
         </div>
+
         <div class="header-actions">
-          <button id="start-call" class="outline-button hidden" type="button">📹 Chamada</button>
-          <button id="add-member" class="outline-button hidden" type="button">Adicionar pessoa</button>
-          <button id="group-options" class="outline-button hidden" type="button">⚙ Opções do grupo</button>
+          <button id="start-call" class="outline-button hidden"
+            type="button">📹 Chamada</button>
+
+          <button id="add-member" class="outline-button hidden"
+            type="button">Adicionar pessoa</button>
+
+          <button id="group-options" class="outline-button hidden"
+            type="button">⚙ Opções do grupo</button>
         </div>
       </header>
+
       <div id="welcome-panel" class="welcome-panel">
         <div class="welcome-icon">✦</div>
         <h2>Suas conversas em um só lugar</h2>
         <p>Crie um grupo ou selecione uma conversa na barra lateral.</p>
-        <button id="welcome-create" class="primary" type="button">＋ Criar primeiro grupo</button>
+        <button id="welcome-create" class="primary" type="button">
+          ＋ Criar primeiro grupo
+        </button>
       </div>
-      
-<div id="messages" class="messages hidden"></div>
 
-<form id="composer" class="composer hidden">
-  <input id="file-input" type="file" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip" class="hidden">
+      <div id="messages" class="messages hidden"></div>
 
-  <button id="attach-file" class="attach-button" type="button" title="Anexar arquivo">
-    ＋
-  </button>
+      <form id="composer" class="composer hidden">
+        <input id="file-input" type="file"
+          accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip"
+          class="hidden">
 
-  <button id="record-audio" class="attach-button" type="button" title="Gravar áudio" aria-label="Gravar áudio">
-    🎙️
-  </button>
+        <button id="attach-file" class="attach-button"
+          type="button" title="Anexar arquivo">＋</button>
 
-  <textarea id="message-input" rows="1" placeholder="Escreva uma mensagem..." maxlength="5000"></textarea>
+        <button id="record-audio" class="attach-button"
+          type="button" title="Gravar áudio">🎙️</button>
 
-  <button id="send-message" class="send-button" type="submit" aria-label="Enviar mensagem">
-    ➤
-  </button>
-</form>
+        <textarea id="message-input" rows="1"
+          placeholder="Escreva uma mensagem..." maxlength="5000"></textarea>
 
-      <div id="app-notice" class="app-notice" aria-live="polite"></div>
+        <button id="send-message" class="send-button"
+          type="submit" aria-label="Enviar mensagem">➤</button>
+      </form>
+
+      <div id="app-notice" class="app-notice"
+        aria-live="polite"></div>
     </section>
   </main>
 
   <dialog id="group-dialog" class="modal">
     <form id="group-form">
-      <div class="modal-head"><h2>Criar grupo</h2><button class="icon-button" value="cancel" formnovalidate type="submit">×</button></div>
-      <label>Nome do grupo<input id="group-name" required maxlength="60" placeholder="Ex.: Família, Projeto, Amigos"></label>
-      <label>Adicionar participantes por e-mail <span class="muted">(opcional, separados por vírgula)</span><textarea id="group-emails" rows="3" placeholder="pessoa@email.com, outra@email.com"></textarea></label>
+      <div class="modal-head">
+        <h2>Criar grupo</h2>
+        <button class="icon-button" value="cancel"
+          formnovalidate type="submit">×</button>
+      </div>
+
+      <label>
+        Nome do grupo
+        <input id="group-name" required maxlength="60"
+          placeholder="Ex.: Família, Projeto, Amigos">
+      </label>
+
+      <label>
+        Adicionar participantes por e-mail
+        <span class="muted">(opcional, separados por vírgula)</span>
+        <textarea id="group-emails" rows="3"
+          placeholder="pessoa@email.com, outra@email.com"></textarea>
+      </label>
+
       <p class="hint">As pessoas precisam criar uma conta no ByLordChat antes de serem adicionadas.</p>
-      <div class="modal-actions"><button type="button" class="outline-button" id="cancel-group">Cancelar</button><button type="submit" class="primary">Criar grupo</button></div>
+
+      <div class="modal-actions">
+        <button type="button" class="outline-button"
+          id="cancel-group">Cancelar</button>
+        <button type="submit" class="primary">Criar grupo</button>
+      </div>
     </form>
   </dialog>
 
   <dialog id="group-options-dialog" class="modal">
-    <div class="modal-head"><h2 id="group-options-title">Opções do grupo</h2><button type="button" class="icon-button" id="cancel-group-options" aria-label="Fechar">×</button></div>
+    <div class="modal-head">
+      <h2 id="group-options-title">Opções do grupo</h2>
+      <button type="button" class="icon-button"
+        id="cancel-group-options">×</button>
+    </div>
+
     <p class="hint">Você pode sair de um grupo ou, se foi quem o criou, excluí-lo para todos.</p>
+
     <div class="modal-actions" style="flex-wrap:wrap">
-      <button type="button" class="outline-button" id="leave-room">Sair do grupo</button>
-      <button type="button" class="primary" id="delete-room">Excluir grupo</button>
+      <button type="button" class="outline-button"
+        id="leave-room">Sair do grupo</button>
+
+      <button type="button" class="primary"
+        id="delete-room">Excluir grupo</button>
     </div>
   </dialog>
 
   <dialog id="member-dialog" class="modal">
     <form id="member-form">
-      <div class="modal-head"><h2>Adicionar pessoa</h2><button class="icon-button" value="cancel" formnovalidate type="submit">×</button></div>
-     <label>E-mail ou telefone da pessoa
-  <input
-    id="member-email"
-    type="text"
-    required
-    placeholder="E-mail ou +55 31 99999-9999"
-    autocomplete="off"
-  >
-</label>
+      <div class="modal-head">
+        <h2>Adicionar pessoa</h2>
+        <button class="icon-button" value="cancel"
+          formnovalidate type="submit">×</button>
+      </div>
+
+      <label>
+        E-mail ou telefone da pessoa
+        <input id="member-email" type="text" required
+          placeholder="E-mail ou +55 31 99999-9999">
+      </label>
+
       <p class="hint">A pessoa precisa ter uma conta cadastrada.</p>
-      <div class="modal-actions"><button type="button" class="outline-button" id="cancel-member">Cancelar</button><button type="submit" class="primary">Adicionar</button></div>
+
+      <div class="modal-actions">
+        <button type="button" class="outline-button"
+          id="cancel-member">Cancelar</button>
+        <button type="submit" class="primary">Adicionar</button>
+      </div>
     </form>
   </dialog>
 
   <dialog id="call-dialog" class="modal call-modal">
     <div class="modal-head">
       <h2>📹 Videoconferência ByLordChat</h2>
-      <button type="button" id="close-call" class="icon-button" aria-label="Fechar">×</button>
+      <button type="button" id="close-call"
+        class="icon-button">×</button>
     </div>
-    <div id="call-status" class="call-status">Aguardando participantes...</div>
-    <p class="call-help">O compartilhamento de tela depende do suporte do navegador e pode não estar disponível em celulares.</p>
+
+    <div id="call-status" class="call-status">
+      Aguardando participantes...
+    </div>
+
+    <p class="call-help">
+      O compartilhamento de tela depende do suporte do navegador.
+    </p>
+
     <div id="call-videos" class="call-videos">
-      <div class="video-tile"><video id="local-video" autoplay playsinline muted></video><span>Você</span></div>
+      <div class="video-tile">
+        <video id="local-video" autoplay playsinline muted></video>
+        <span>Você</span>
+      </div>
     </div>
+
     <div class="modal-actions call-actions">
-      <button type="button" id="toggle-mic" class="outline-button">🎤 Microfone</button>
-      <button type="button" id="toggle-camera" class="outline-button">📷 Câmera</button>
-      <button type="button" id="share-screen" class="outline-button">🖥️ Compartilhar tela</button>
-      <button type="button" id="call-file-button" class="outline-button">📎 Enviar arquivo</button>
+      <button type="button" id="toggle-mic"
+        class="outline-button">🎤 Microfone</button>
+
+      <button type="button" id="toggle-camera"
+        class="outline-button">📷 Câmera</button>
+
+      <button type="button" id="share-screen"
+        class="outline-button">🖥️ Compartilhar tela</button>
+
+      <button type="button" id="call-file-button"
+        class="outline-button">📎 Enviar arquivo</button>
+
       <input type="file" id="call-file" hidden>
-      <button type="button" id="leave-call" class="primary">Sair da chamada</button>
+
+      <button type="button" id="leave-call"
+        class="primary">Sair da chamada</button>
     </div>
+
     <div id="call-files-list" class="call-files-list"></div>
   </dialog>
 
   <script type="module" src="./app.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js")
-        .then(() => console.log("ByLordChat pronto para instalação"))
-        .catch(error => console.error("Erro no Service Worker:", error));
-    });
-  }
-</script>
-  
-<script>
-  let deferredInstallPrompt = null;
 
-  const installButton = document.getElementById("install-app");
-
-  function isAppInstalled() {
-    return window.matchMedia("(display-mode: standalone)").matches ||
-      window.navigator.standalone === true;
-  }
-
-  if (isAppInstalled() && installButton) {
-    installButton.style.display = "none";
-  }
-
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    deferredInstallPrompt = event;
-
-    if (installButton) {
-      installButton.style.display = "block";
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .then(() => console.log("ByLordChat pronto para instalação"))
+          .catch(error => console.error("Erro no Service Worker:", error));
+      });
     }
-  });
+  </script>
 
-  if (installButton) {
-    installButton.addEventListener("click", async () => {
-      if (isAppInstalled()) {
-        alert("O ByLordChat já está instalado!");
-        return;
-      }
+  <script>
+    let deferredInstallPrompt = null;
+    const installButton = document.getElementById("install-app");
 
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
+    function isAppInstalled() {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+    }
 
-        const result = await deferredInstallPrompt.userChoice;
-
-        deferredInstallPrompt = null;
-
-        if (result.outcome === "accepted") {
-          installButton.style.display = "none";
-        }
-
-        return;
-      }
-
-      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-
-      if (isIOS) {
-        alert("No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.");
-      } else {
-        alert("A instalação ainda não está disponível automaticamente. Abra o menu do Chrome e procure Adicionar à tela inicial.");
-      }
-    });
-  }
-
-  window.addEventListener("appinstalled", () => {
-    if (installButton) {
+    if (isAppInstalled() && installButton) {
       installButton.style.display = "none";
     }
 
-    alert("ByLordChat instalado com sucesso!");
-  });
-</script>
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      if (installButton) installButton.style.display = "block";
+    });
+
+    if (installButton) {
+      installButton.addEventListener("click", async () => {
+        if (isAppInstalled()) {
+          alert("O ByLordChat já está instalado!");
+          return;
+        }
+
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const result = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+
+          if (result.outcome === "accepted") {
+            installButton.style.display = "none";
+          }
+          return;
+        }
+
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+        if (isIOS) {
+          alert("No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.");
+        } else {
+          alert("Abra o menu do navegador e procure Adicionar à tela inicial.");
+        }
+      });
+    }
+
+    window.addEventListener("appinstalled", () => {
+      if (installButton) installButton.style.display = "none";
+      alert("ByLordChat instalado com sucesso!");
+    });
+  </script>
+
 </body>
 </html>
