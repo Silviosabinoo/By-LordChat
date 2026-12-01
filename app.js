@@ -30,15 +30,25 @@ function setAvatarElement(element,url,name="B"){
   }else element.textContent=initials(name);
 }
 function safeText(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
 function setAuthMode(register){
-  isRegister=register;
-  $("tab-login").classList.toggle("active",!register);
-  $("tab-register").classList.toggle("active",register);
-  $("name-wrap").classList.toggle("hidden",!register);
-  $("auth-submit").textContent=register?"Criar conta":"Entrar";
-  $("password").autocomplete=register?"new-password":"current-password";
-  $("auth-message").textContent="";
+  isRegister = register;
+
+  $("tab-login").classList.toggle("active", !register);
+  $("tab-register").classList.toggle("active", register);
+
+  $("name-wrap").classList.toggle("hidden", !register);
+  $("phone-wrap").classList.toggle("hidden", !register);
+
+  $("auth-submit").textContent = register ? "Criar conta" : "Entrar";
+
+  $("password").autocomplete = register
+    ? "new-password"
+    : "current-password";
+
+  $("auth-message").textContent = "";
 }
+
 function showAuth(){show("auth-screen");hide("app-screen");hide("config-screen");}
 function showApp(){hide("auth-screen");hide("config-screen");show("app-screen");}
 
