@@ -50,16 +50,57 @@ $("auth-form").addEventListener("submit",async e=>{
   $("auth-submit").disabled=true; $("auth-message").textContent="Aguarde...";
   const email=$("email").value.trim().toLowerCase(), password=$("password").value;
   let result;
-  if(isRegister){
-    const display_name=$("display-name").value.trim();
-    if(!display_name){$("auth-message").textContent="Informe seu nome.";$("auth-submit").disabled=false;return;}
-    result=await supabase.auth.signUp({email,password,options:{data:{display_name}}});
-  }else result=await supabase.auth.signInWithPassword({email,password});
-  $("auth-submit").disabled=false;
-  if(result.error){$("auth-message").textContent=result.error.message;return;}
-  if(isRegister&&!result.data.session){$("auth-message").textContent="Conta criada! Confirme seu e-mail e depois entre.";return;}
-  $("auth-message").textContent="Conectando...";
-});
+ 
+if(isRegister){
+  const display_name = $("display-name").value.trim();
+  const phone = $("signup-phone").value.trim();
+  const phoneDigits = phone.replace(/\D/g, "");
+
+  if(!display_name){
+    $("auth-message").textContent = "Informe seu nome.";
+    $("auth-submit").disabled = false;
+    return;
+  }
+
+  if(phoneDigits.length < 10 || phoneDigits.length > 15){
+    $("auth-message").textContent = "Informe um telefone válido com DDD e código do país.";
+    $("auth-submit").disabled = false;
+    return;
+  }
+
+  result = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        display_name,
+        phone
+      }
+    }
+  });
+
+}else{
+  result = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+}
+
+$("auth-submit").disabled = false;
+
+if(result.error){
+  $("auth-message").textContent = result.error.message;
+  return;
+}
+
+if(isRegister && !result.data.session){
+  $("auth-message").textContent =
+    "Conta criada! Confirme seu e-mail e depois entre.";
+  return;
+}
+
+$("auth-message").textContent = "Conectando...";
+
 
 async function start(){
   const {data:{session},error}=await supabase.auth.getSession();
