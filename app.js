@@ -190,9 +190,6 @@ async function loadPhoneSettings(){
   };
 }
 
-
-  };
-}
 /* PERFIL: foto da galeria ou câmera */
 async function saveProfilePhoto(file){
   if(!file || !currentUser) return;
@@ -252,7 +249,6 @@ async function saveProfilePhoto(file){
   notify("Foto de perfil atualizada!");
 }
 
-}
 $("profile-photo-button").onclick=()=>$("profile-photo-input").click();
 $("profile-camera-button").onclick=()=>$("profile-camera-input").click();
 $("profile-photo-input").addEventListener("change",e=>{saveProfilePhoto(e.target.files[0]);e.target.value="";});
