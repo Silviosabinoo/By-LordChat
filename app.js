@@ -132,54 +132,63 @@ const {data:profile}=await supabase.from("profiles").select("display_name,email,
 }
 async function loadPhoneSettings(){
   const phoneInput = $("phone-number");
-  const codeInput = $("phone-code");
-  const codeArea = $("phone-code-area");
   const status = $("phone-status");
-  const requestButton = $("phone-request-code");
-  const verifyButton = $("phone-verify-code");
+  const saveButton = $("phone-request-code");
+  const codeArea = $("phone-code-area");
 
-  if(!phoneInput || !codeInput || !codeArea || !status ||
-     !requestButton || !verifyButton) return;
-  const {data: savedProfile, error: profileError} = await supabase
+  if(!phoneInput || !status || !saveButton) return;
+
+  if(codeArea) codeArea.hidden = true;
+
+  saveButton.textContent = "Salvar telefone";
+
+  const {data: profile, error} = await supabase
     .from("profiles")
     .select("phone")
     .eq("id", currentUser.id)
     .maybeSingle();
 
-  if(profileError){
-    status.textContent = "Não foi possível consultar o telefone salvo.";
+  if(error){
+    status.textContent = "Não foi possível consultar o telefone: " + error.message;
     return;
   }
 
-  if(savedProfile?.phone){
-    phoneInput.value = savedProfile.phone;
-    phoneInput.disabled = true;
-    codeInput.disabled = true;
-    requestButton.disabled = true;
-    verifyButton.disabled = true;
-    codeArea.hidden = true;
-    status.textContent = "Telefone já cadastrado e validado nesta conta.";
-    return;
-  }
-  requestButton.onclick = async () => {
+  phoneInput.value = profile?.phone || "";
+  phoneInput.disabled = false;
+
+  status.textContent = profile?.phone
+    ? "Telefone cadastrado. Você pode atualizar o número."
+    : "Informe seu telefone com código do país. Exemplo: +5531999999999";
+
+  saveButton.disabled = false;
+
+  saveButton.onclick = async () => {
     const phone = phoneInput.value.trim();
 
     if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
-      status.textContent = "Informe o telefone com código do país. Exemplo: +5531999999999";
+      status.textContent = "Informe um telefone válido. Exemplo: +5531999999999";
       return;
     }
 
-    status.textContent = "Gerando código...";
+    saveButton.disabled = true;
+    status.textContent = "Salvando telefone...";
 
-    const {data, error} = await supabase.rpc(
-      "request_phone_test_code",
-      {p_phone: phone}
-    );
+    const {error: saveError} = await supabase
+      .from("profiles")
+      .update({phone: phone})
+      .eq("id", currentUser.id);
 
-    if(error){
-      status.textContent = "Erro: " + error.message;
+    saveButton.disabled = false;
+
+    if(saveError){
+      status.textContent = "Erro ao salvar telefone: " + saveError.message;
       return;
     }
+
+    status.textContent = "Telefone salvo com sucesso!";
+  };
+}
+
 
     codeArea.hidden = false;
     codeInput.value = "";
