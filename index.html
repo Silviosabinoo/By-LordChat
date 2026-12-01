@@ -75,6 +75,7 @@
       <button id="install-app" class="outline-button install-button" type="button">📲 Instalar ByLordChat</button>
 
 
+
 <div class="user-strip">
   <div id="user-avatar" class="avatar">B</div>
 
@@ -82,15 +83,13 @@
     <strong id="user-name">Usuário</strong>
     <small id="user-email"></small>
 
-    <button
-      id="add-friend-button"
-      class="quiet-button"
-      type="button"
-    >
+    <button id="add-friend-button" class="quiet-button" type="button">
       ＋ Adicionar amigo
     </button>
   </div>
 </div>
+
+<button id="logout" class="quiet-button" title="Sair" type="button">Sair</button>
 
 <div id="friends-area" class="friends-area">
   <h3>Meus amigos</h3>
@@ -99,18 +98,16 @@
   </div>
 </div>
 
-        <button id="logout" class="quiet-button" title="Sair" type="button">Sair</button>
-      </div>
+<div class="profile-tools">
+  <input id="profile-photo-input" type="file" accept="image/*" class="hidden">
+  <input id="profile-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
+  <button id="profile-photo-button" class="outline-button" type="button">📁 Escolher foto</button>
+  <button id="profile-camera-button" class="outline-button" type="button">📷 Tirar foto</button>
+</div>
 
-      <div class="profile-tools">
-        <input id="profile-photo-input" type="file" accept="image/*" class="hidden">
-        <input id="profile-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
-        <button id="profile-photo-button" class="outline-button" type="button">📁 Escolher foto</button>
-        <button id="profile-camera-button" class="outline-button" type="button">📷 Tirar foto</button>
-      </div>
-      <button id="notification-button" class="outline-button notification-button" type="button">🔔 Ativar notificações</button>
+<button id="notification-button" class="outline-button notification-button" type="button">🔔 Ativar notificações</button>
 
-      <details id="settings-area" style="margin:10px 12px; padding:12px; border:1px solid #334155; border-radius:10px;">
+<details id="settings-area" style="margin:10px 12px; padding:12px; border:1px solid #334155; border-radius:10px;">
   <summary style="cursor:pointer; font-weight:bold;">⚙️ Configurações</summary>
 
   <div id="phone-settings" style="padding:12px;">
@@ -129,9 +126,6 @@
     <small id="phone-status" style="display:block; margin-top:10px;">Informe seu telefone com código do país.</small>
   </div>
 </details>
-        <small id="phone-status" style="display:block; margin-top:10px;">Informe seu telefone com código do país.</small>
-      </div>
-
       <div class="section-label">SUAS CONVERSAS</div>
       <div id="room-list" class="room-list"><div class="empty-small">Carregando conversas...</div></div>
       <div class="sidebar-foot">ByLordChat · versão atualizada</div>
