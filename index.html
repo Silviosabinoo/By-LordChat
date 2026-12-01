@@ -161,7 +161,15 @@
   <dialog id="member-dialog" class="modal">
     <form id="member-form">
       <div class="modal-head"><h2>Adicionar pessoa</h2><button class="icon-button" value="cancel" formnovalidate type="submit">×</button></div>
-      <label>E-mail da pessoa<input id="member-email" type="email" required placeholder="pessoa@email.com"></label>
+     <label>E-mail ou telefone da pessoa
+  <input
+    id="member-email"
+    type="text"
+    required
+    placeholder="E-mail ou +55 31 99999-9999"
+    autocomplete="off"
+  >
+</label>
       <p class="hint">A pessoa precisa ter uma conta cadastrada.</p>
       <div class="modal-actions"><button type="button" class="outline-button" id="cancel-member">Cancelar</button><button type="submit" class="primary">Adicionar</button></div>
     </form>
