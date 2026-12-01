@@ -36,7 +36,20 @@
         <button id="tab-register" class="tab" type="button">Criar conta</button>
       </div>
       <form id="auth-form">
-        <label id="name-wrap" class="hidden">Seu nome<input id="display-name" autocomplete="name" placeholder="Como quer ser chamado?"></label>
+       <label id="name-wrap" class="hidden">
+  Seu nome
+  <input id="display-name" autocomplete="name" placeholder="Como quer ser chamado?">
+</label>
+
+<label id="phone-wrap" class="hidden">
+  Número de telefone
+  <input
+    id="signup-phone"
+    type="tel"
+    autocomplete="tel"
+    placeholder="+55 31 99999-9999"
+  >
+</label>
         <label>E-mail<input id="email" type="email" autocomplete="email" required placeholder="voce@email.com"></label>
         <label>Senha<input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></label>
         <button id="auth-submit" class="primary full" type="submit">Entrar</button>
