@@ -74,12 +74,31 @@
 
       <button id="install-app" class="outline-button install-button" type="button">📲 Instalar ByLordChat</button>
 
-      <div class="user-strip">
-        <div id="user-avatar" class="avatar">B</div>
-        <div class="user-meta">
-          <strong id="user-name">Usuário</strong>
-          <small id="user-email"></small>
-        </div>
+
+<div class="user-strip">
+  <div id="user-avatar" class="avatar">B</div>
+
+  <div class="user-meta">
+    <strong id="user-name">Usuário</strong>
+    <small id="user-email"></small>
+
+    <button
+      id="add-friend-button"
+      class="quiet-button"
+      type="button"
+    >
+      ＋ Adicionar amigo
+    </button>
+  </div>
+</div>
+
+<div id="friends-area" class="friends-area">
+  <h3>Meus amigos</h3>
+  <div id="friends-list">
+    <p>Nenhum amigo adicionado ainda.</p>
+  </div>
+</div>
+
         <button id="logout" class="quiet-button" title="Sair" type="button">Sair</button>
       </div>
 
@@ -91,15 +110,25 @@
       </div>
       <button id="notification-button" class="outline-button notification-button" type="button">🔔 Ativar notificações</button>
 
-      <div id="phone-settings" style="padding:12px; margin:10px 12px; border:1px solid #334155; border-radius:10px;">
-        <strong>📱 Verificação de telefone</strong>
-        <input id="phone-number" type="tel" placeholder="+5531999999999" style="width:100%; box-sizing:border-box; margin-top:10px; padding:10px;">
-        <button id="phone-request-code" type="button" style="width:100%; margin-top:8px;">Gerar código de teste</button>
-        <div id="phone-code-area" hidden style="margin-top:10px;">
-          <p>Digite o código de 6 números:</p>
-          <input id="phone-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%; box-sizing:border-box; padding:10px;">
-          <button id="phone-verify-code" type="button" style="width:100%; margin-top:8px;">Verificar código</button>
-        </div>
+      <details id="settings-area" style="margin:10px 12px; padding:12px; border:1px solid #334155; border-radius:10px;">
+  <summary style="cursor:pointer; font-weight:bold;">⚙️ Configurações</summary>
+
+  <div id="phone-settings" style="padding:12px;">
+    <strong>📱 Cadastro e verificação de telefone</strong>
+
+    <input id="phone-number" type="tel" placeholder="+5531999999999" style="width:100%; box-sizing:border-box; margin-top:10px; padding:10px;">
+
+    <button id="phone-request-code" type="button" style="width:100%; margin-top:8px;">Gerar código de teste</button>
+
+    <div id="phone-code-area" hidden style="margin-top:10px;">
+      <p>Digite o código de 6 números:</p>
+      <input id="phone-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%; box-sizing:border-box; padding:10px;">
+      <button id="phone-verify-code" type="button" style="width:100%; margin-top:8px;">Verificar código</button>
+    </div>
+
+    <small id="phone-status" style="display:block; margin-top:10px;">Informe seu telefone com código do país.</small>
+  </div>
+</details>
         <small id="phone-status" style="display:block; margin-top:10px;">Informe seu telefone com código do país.</small>
       </div>
 
