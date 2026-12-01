@@ -185,10 +185,12 @@ async function loadPhoneSettings(){
       return;
     }
 
-    status.textContent = "Telefone salvo com sucesso!";
+       status.textContent = "Telefone salvo com sucesso!";
   };
 }
 
+/* PERFIL: foto da galeria ou câmera */
+async function saveProfilePhoto(file){
   verifyButton.onclick = async () => {
     const phone = phoneInput.value.trim();
     const code = codeInput.value.trim();
