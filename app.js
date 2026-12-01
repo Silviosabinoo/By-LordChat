@@ -189,13 +189,6 @@ async function loadPhoneSettings(){
   };
 }
 
-
-    codeArea.hidden = false;
-    codeInput.value = "";
-    status.textContent = "Código de teste: " + data +
-      " — válido por 10 minutos. Nenhum SMS foi enviado.";
-  };
-
   verifyButton.onclick = async () => {
     const phone = phoneInput.value.trim();
     const code = codeInput.value.trim();
