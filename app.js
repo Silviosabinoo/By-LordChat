@@ -190,73 +190,68 @@ async function loadPhoneSettings(){
   };
 }
 
-/* PERFIL: foto da galeria ou câmera */
-async function saveProfilePhoto(file){
-  verifyButton.onclick = async () => {
-    const phone = phoneInput.value.trim();
-    const code = codeInput.value.trim();
 
-    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
-      status.textContent = "Informe um telefone válido.";
-      return;
-    }
-
-    if(!/^[0-9]{6}$/.test(code)){
-      status.textContent = "Digite os 6 números do código.";
-      return;
-    }
-
-    status.textContent = "Verificando código...";
-
-    const {data, error} = await supabase.rpc(
-      "verify_phone_test_code",
-      {
-        p_phone: phone,
-        p_code: code
-      }
-    );
-
-    if(error){
-      status.textContent = "Erro: " + error.message;
-      return;
-    }
-
-  if(data === true){
-
-  const {error:saveError} = await supabase
-    .from("profiles")
-    .update({phone:phone})
-    .eq("id",currentUser.id);
-
-  if(saveError){
-    status.textContent = "Código validado, mas não foi possível salvar o telefone: " + saveError.message;
-    return;
-  }
-
-  status.textContent = "Telefone salvo e código validado no modo de teste. Isso ainda não comprova a posse do telefone por SMS.";
-
-}else{
-  status.textContent = "Código incorreto, expirado ou com limite de tentativas atingido.";
-}
   };
 }
 /* PERFIL: foto da galeria ou câmera */
 async function saveProfilePhoto(file){
   if(!file || !currentUser) return;
-  if(!file.type.startsWith("image/")){notify("Escolha uma imagem.");return;}
-  if(file.size>5*1024*1024){notify("A foto deve ter no máximo 5 MB.");return;}
-  const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
-  const path=`${currentUser.id}/${Date.now()}.${ext}`;
+
+  if(!file.type.startsWith("image/")){
+    notify("Escolha uma imagem.");
+    return;
+  }
+
+  if(file.size > 5*1024*1024){
+    notify("A foto deve ter no máximo 5 MB.");
+    return;
+  }
+
+  const ext = (file.name.split(".").pop() || "jpg")
+    .replace(/[^a-z0-9]/gi,"")
+    .toLowerCase() || "jpg";
+
+  const path = `${currentUser.id}/${Date.now()}.${ext}`;
+
   notify("Atualizando foto de perfil...");
-  const {error:uploadError}=await supabase.storage.from("profile-photos")
-    .upload(path,file,{upsert:true,contentType:file.type});
-  if(uploadError){notify("Não foi possível enviar a foto: "+uploadError.message);return;}
-  const {data}=supabase.storage.from("profile-photos").getPublicUrl(path);
-  const avatarUrl=data.publicUrl+"?v="+Date.now();
-  const {error}=await supabase.from("profiles").update({avatar_url:avatarUrl}).eq("id",currentUser.id);
-  if(error){notify("Foto enviada, mas não foi possível salvar no perfil: "+error.message);return;}
-  setAvatarElement($("user-avatar"),avatarUrl,$("user-name").textContent);
+
+  const {error:uploadError} = await supabase.storage
+    .from("profile-photos")
+    .upload(path,file,{
+      upsert:true,
+      contentType:file.type
+    });
+
+  if(uploadError){
+    notify("Não foi possível enviar a foto: " + uploadError.message);
+    return;
+  }
+
+  const {data} = supabase.storage
+    .from("profile-photos")
+    .getPublicUrl(path);
+
+  const avatarUrl = data.publicUrl + "?v=" + Date.now();
+
+  const {error} = await supabase
+    .from("profiles")
+    .update({avatar_url:avatarUrl})
+    .eq("id",currentUser.id);
+
+  if(error){
+    notify("Foto enviada, mas não foi possível salvar no perfil: " + error.message);
+    return;
+  }
+
+  setAvatarElement(
+    $("user-avatar"),
+    avatarUrl,
+    $("user-name").textContent
+  );
+
   notify("Foto de perfil atualizada!");
+}
+
 }
 $("profile-photo-button").onclick=()=>$("profile-photo-input").click();
 $("profile-camera-button").onclick=()=>$("profile-camera-input").click();
