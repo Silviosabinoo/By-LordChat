@@ -130,6 +130,7 @@ const {data:profile}=await supabase.from("profiles").select("display_name,email,
   $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";setAvatarElement($("user-avatar"),profile?.avatar_url,name);
   await loadRooms();subscribeRooms();await loadPhoneSettings();
 }
+
 async function loadPhoneSettings(){
   const phoneInput = $("phone-number");
   const status = $("phone-status");
@@ -185,7 +186,7 @@ async function loadPhoneSettings(){
       return;
     }
 
-       status.textContent = "Telefone salvo com sucesso!";
+    status.textContent = "Telefone salvo com sucesso!";
   };
 }
 
