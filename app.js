@@ -110,7 +110,7 @@ if(isRegister && !result.data.session){
 }
 
 $("auth-message").textContent = "Conectando...";
-
+});
 
 async function start(){
   const {data:{session},error}=await supabase.auth.getSession();
