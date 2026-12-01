@@ -745,14 +745,60 @@ $("group-form").addEventListener("submit",async e=>{
   for(const email of emails){const result=await addMemberByEmail(room.id,email);if(result)notify(result);}
   $("group-dialog").close();currentRoom=null;await loadRooms();await selectRoom(room.id);notify("Grupo criado!");
 });
-async function addMemberByEmail(roomId,email){
-  const {data:user,error}=await supabase.from("profiles").select("id").eq("email",email).maybeSingle();
-  if(error)return `Não foi possível procurar ${email}: ${error.message}`;
-  if(!user)return `${email} ainda não tem uma conta no ByLordChat.`;
-  const {error:insertError}=await supabase.from("room_members").insert({room_id:roomId,user_id:user.id,role:"member"});
-  if(insertError&&insertError.code!=="23505")return `Não foi possível adicionar ${email}: ${insertError.message}`;
+
+async function addMemberByEmail(roomId, email){
+  const identifier = email.trim();
+  let user = null;
+
+  if(identifier.includes("@")){
+    // Busca por e-mail
+    const {data, error} = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("email", identifier.toLowerCase())
+      .maybeSingle();
+
+    if(error){
+      return `Não foi possível procurar ${identifier}: ${error.message}`;
+    }
+
+    user = data;
+
+  } else {
+    // Busca por telefone
+    const {data, error} = await supabase.rpc(
+      "find_user_by_phone",
+      {search_phone: identifier}
+    );
+
+    if(error){
+      return `Não foi possível procurar o telefone: ${error.message}`;
+    }
+
+    if(data && data.length > 0){
+      user = {id: data[0].user_id};
+    }
+  }
+
+  if(!user){
+    return `${identifier} ainda não tem uma conta encontrada no ByLordChat.`;
+  }
+
+  const {error:insertError} = await supabase
+    .from("room_members")
+    .insert({
+      room_id: roomId,
+      user_id: user.id,
+      role: "member"
+    });
+
+  if(insertError && insertError.code !== "23505"){
+    return `Não foi possível adicionar ${identifier}: ${insertError.message}`;
+  }
+
   return null;
 }
+
 $("add-member").onclick=()=>{$("member-email").value="";$("member-dialog").showModal();};
 $("cancel-member").onclick=()=>$("member-dialog").close();
 $("member-form").addEventListener("submit",async e=>{
