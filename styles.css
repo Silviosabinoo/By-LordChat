@@ -774,3 +774,24 @@ button:focus-visible {
 [data-theme="light"] .audio-message-player{background:#e5f5e1}
 [data-theme="light"] .message.mine .audio-time{color:#526b60}
 @media(max-width:420px){.audio-message-player{min-width:0;gap:6px;padding:7px}.audio-time{font-size:9px}}
+
+
+/* ATUALIZAÇÃO: contatos, configurações e participantes */
+:root{--chat-font-size:14px}
+.message-text{font-size:var(--chat-font-size,14px)}
+.sidebar-action{width:calc(100% - 24px);margin:8px 12px}
+.contacts-tools{display:flex;gap:6px;padding:0 10px 8px;align-items:center}
+.contacts-tools input{min-width:0;margin:0;padding:9px;font-size:12px}
+.contacts-tools button{white-space:nowrap;padding:8px}
+.contact-list{padding:0 8px;max-height:180px;overflow:auto}
+.contact-row,.member-row{display:flex;align-items:center;gap:9px;padding:9px 8px;border-bottom:1px solid var(--border);font-size:12px}
+.contact-row .avatar,.member-row .avatar{width:36px;height:36px;overflow:hidden}
+.contact-info{min-width:0;flex:1}.contact-info strong,.contact-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.contact-info small{color:var(--muted);font-size:10px;margin-top:3px}
+.contact-row button{font-size:11px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text)}
+.settings-photo{display:flex;gap:8px}.settings-photo button{flex:1}
+#font-size-control{padding:0;accent-color:var(--green)}
+.member-list{max-height:60vh;overflow:auto;margin-top:12px}
+.member-status{font-size:10px;color:var(--muted)}
+.incoming-call-modal{text-align:center}
+[data-theme="light"] .contact-row button{color:#202c33}
+@media(max-width:720px){.contact-list{max-height:140px}.contacts-tools{padding-left:12px;padding-right:12px}}

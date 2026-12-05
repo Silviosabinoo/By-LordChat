@@ -30,25 +30,15 @@ function setAvatarElement(element,url,name="B"){
   }else element.textContent=initials(name);
 }
 function safeText(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-
 function setAuthMode(register){
-  isRegister = register;
-
-  $("tab-login").classList.toggle("active", !register);
-  $("tab-register").classList.toggle("active", register);
-
-  $("name-wrap").classList.toggle("hidden", !register);
-  $("phone-wrap").classList.toggle("hidden", !register);
-
-  $("auth-submit").textContent = register ? "Criar conta" : "Entrar";
-
-  $("password").autocomplete = register
-    ? "new-password"
-    : "current-password";
-
-  $("auth-message").textContent = "";
+  isRegister=register;
+  $("tab-login").classList.toggle("active",!register);
+  $("tab-register").classList.toggle("active",register);
+  $("name-wrap").classList.toggle("hidden",!register);
+  $("auth-submit").textContent=register?"Criar conta":"Entrar";
+  $("password").autocomplete=register?"new-password":"current-password";
+  $("auth-message").textContent="";
 }
-
 function showAuth(){show("auth-screen");hide("app-screen");hide("config-screen");}
 function showApp(){hide("auth-screen");hide("config-screen");show("app-screen");}
 
@@ -60,56 +50,15 @@ $("auth-form").addEventListener("submit",async e=>{
   $("auth-submit").disabled=true; $("auth-message").textContent="Aguarde...";
   const email=$("email").value.trim().toLowerCase(), password=$("password").value;
   let result;
- 
-if(isRegister){
-  const display_name = $("display-name").value.trim();
-  const phone = $("signup-phone").value.trim();
-  const phoneDigits = phone.replace(/\D/g, "");
-
-  if(!display_name){
-    $("auth-message").textContent = "Informe seu nome.";
-    $("auth-submit").disabled = false;
-    return;
-  }
-
-  if(phoneDigits.length < 10 || phoneDigits.length > 15){
-    $("auth-message").textContent = "Informe um telefone válido com DDD e código do país.";
-    $("auth-submit").disabled = false;
-    return;
-  }
-
-  result = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        display_name,
-        phone
-      }
-    }
-  });
-
-}else{
-  result = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
-}
-
-$("auth-submit").disabled = false;
-
-if(result.error){
-  $("auth-message").textContent = result.error.message;
-  return;
-}
-
-if(isRegister && !result.data.session){
-  $("auth-message").textContent =
-    "Conta criada! Confirme seu e-mail e depois entre.";
-  return;
-}
-
-$("auth-message").textContent = "Conectando...";
+  if(isRegister){
+    const display_name=$("display-name").value.trim();
+    if(!display_name){$("auth-message").textContent="Informe seu nome.";$("auth-submit").disabled=false;return;}
+    result=await supabase.auth.signUp({email,password,options:{data:{display_name}}});
+  }else result=await supabase.auth.signInWithPassword({email,password});
+  $("auth-submit").disabled=false;
+  if(result.error){$("auth-message").textContent=result.error.message;return;}
+  if(isRegister&&!result.data.session){$("auth-message").textContent="Conta criada! Confirme seu e-mail e depois entre.";return;}
+  $("auth-message").textContent="Conectando...";
 });
 
 async function start(){
@@ -124,131 +73,102 @@ async function start(){
 async function enterApp(){
   showApp();
   subscribePresence();
-const {data:profile}=await supabase.from("profiles").select("display_name,email,avatar_url,phone").eq("id",currentUser.id).maybeSingle();
+  const {data:profile}=await supabase.from("profiles").select("display_name,email,avatar_url").eq("id",currentUser.id).maybeSingle();
   const name=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Usuário";
-  const phoneAlreadySaved = !!profile?.phone;
   $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";setAvatarElement($("user-avatar"),profile?.avatar_url,name);
   await loadRooms();subscribeRooms();await loadPhoneSettings();
 }
-
 async function loadPhoneSettings(){
   const phoneInput = $("phone-number");
-  const status = $("phone-status");
-  const saveButton = $("phone-request-code");
+  const codeInput = $("phone-code");
   const codeArea = $("phone-code-area");
+  const status = $("phone-status");
+  const requestButton = $("phone-request-code");
+  const verifyButton = $("phone-verify-code");
 
-  if(!phoneInput || !status || !saveButton) return;
+  if(!phoneInput || !codeInput || !codeArea || !status ||
+     !requestButton || !verifyButton) return;
 
-  if(codeArea) codeArea.hidden = true;
-
-  saveButton.textContent = "Salvar telefone";
-
-  const {data: profile, error} = await supabase
-    .from("profiles")
-    .select("phone")
-    .eq("id", currentUser.id)
-    .maybeSingle();
-
-  if(error){
-    status.textContent = "Não foi possível consultar o telefone: " + error.message;
-    return;
-  }
-
-  phoneInput.value = profile?.phone || "";
-  phoneInput.disabled = false;
-
-  status.textContent = profile?.phone
-    ? "Telefone cadastrado. Você pode atualizar o número."
-    : "Informe seu telefone com código do país. Exemplo: +5531999999999";
-
-  saveButton.disabled = false;
-
-  saveButton.onclick = async () => {
+  requestButton.onclick = async () => {
     const phone = phoneInput.value.trim();
 
     if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
-      status.textContent = "Informe um telefone válido. Exemplo: +5531999999999";
+      status.textContent = "Informe o telefone com código do país. Exemplo: +5531999999999";
       return;
     }
 
-    saveButton.disabled = true;
-    status.textContent = "Salvando telefone...";
+    status.textContent = "Gerando código...";
 
-    const {error: saveError} = await supabase
-      .from("profiles")
-      .update({phone: phone})
-      .eq("id", currentUser.id);
+    const {data, error} = await supabase.rpc(
+      "request_phone_test_code",
+      {p_phone: phone}
+    );
 
-    saveButton.disabled = false;
-
-    if(saveError){
-      status.textContent = "Erro ao salvar telefone: " + saveError.message;
+    if(error){
+      status.textContent = "Erro: " + error.message;
       return;
     }
 
-    status.textContent = "Telefone salvo com sucesso!";
+    codeArea.hidden = false;
+    codeInput.value = "";
+    status.textContent = "Código de teste: " + data +
+      " — válido por 10 minutos. Nenhum SMS foi enviado.";
+  };
+
+  verifyButton.onclick = async () => {
+    const phone = phoneInput.value.trim();
+    const code = codeInput.value.trim();
+
+    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
+      status.textContent = "Informe um telefone válido.";
+      return;
+    }
+
+    if(!/^[0-9]{6}$/.test(code)){
+      status.textContent = "Digite os 6 números do código.";
+      return;
+    }
+
+    status.textContent = "Verificando código...";
+
+    const {data, error} = await supabase.rpc(
+      "verify_phone_test_code",
+      {
+        p_phone: phone,
+        p_code: code
+      }
+    );
+
+    if(error){
+      status.textContent = "Erro: " + error.message;
+      return;
+    }
+
+    if(data === true){
+      status.textContent = "Código validado no modo de teste. Isso ainda não comprova a posse do telefone por SMS.";
+    }else{
+      status.textContent = "Código incorreto, expirado ou com limite de tentativas atingido.";
+    }
   };
 }
-
 /* PERFIL: foto da galeria ou câmera */
 async function saveProfilePhoto(file){
   if(!file || !currentUser) return;
-
-  if(!file.type.startsWith("image/")){
-    notify("Escolha uma imagem.");
-    return;
-  }
-
-  if(file.size > 5*1024*1024){
-    notify("A foto deve ter no máximo 5 MB.");
-    return;
-  }
-
-  const ext = (file.name.split(".").pop() || "jpg")
-    .replace(/[^a-z0-9]/gi,"")
-    .toLowerCase() || "jpg";
-
-  const path = `${currentUser.id}/${Date.now()}.${ext}`;
-
+  if(!file.type.startsWith("image/")){notify("Escolha uma imagem.");return;}
+  if(file.size>5*1024*1024){notify("A foto deve ter no máximo 5 MB.");return;}
+  const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+  const path=`${currentUser.id}/${Date.now()}.${ext}`;
   notify("Atualizando foto de perfil...");
-
-  const {error:uploadError} = await supabase.storage
-    .from("profile-photos")
-    .upload(path,file,{
-      upsert:true,
-      contentType:file.type
-    });
-
-  if(uploadError){
-    notify("Não foi possível enviar a foto: " + uploadError.message);
-    return;
-  }
-
-  const {data} = supabase.storage
-    .from("profile-photos")
-    .getPublicUrl(path);
-
-  const avatarUrl = data.publicUrl + "?v=" + Date.now();
-
-  const {error} = await supabase
-    .from("profiles")
-    .update({avatar_url:avatarUrl})
-    .eq("id",currentUser.id);
-
-  if(error){
-    notify("Foto enviada, mas não foi possível salvar no perfil: " + error.message);
-    return;
-  }
-
-  setAvatarElement(
-    $("user-avatar"),
-    avatarUrl,
-    $("user-name").textContent
-  );
-
+  const {error:uploadError}=await supabase.storage.from("profile-photos")
+    .upload(path,file,{upsert:true,contentType:file.type});
+  if(uploadError){notify("Não foi possível enviar a foto: "+uploadError.message);return;}
+  const {data}=supabase.storage.from("profile-photos").getPublicUrl(path);
+  const avatarUrl=data.publicUrl+"?v="+Date.now();
+  const {error}=await supabase.from("profiles").update({avatar_url:avatarUrl}).eq("id",currentUser.id);
+  if(error){notify("Foto enviada, mas não foi possível salvar no perfil: "+error.message);return;}
+  setAvatarElement($("user-avatar"),avatarUrl,$("user-name").textContent);
   notify("Foto de perfil atualizada!");
 }
-
 $("profile-photo-button").onclick=()=>$("profile-photo-input").click();
 $("profile-camera-button").onclick=()=>$("profile-camera-input").click();
 $("profile-photo-input").addEventListener("change",e=>{saveProfilePhoto(e.target.files[0]);e.target.value="";});
@@ -342,7 +262,7 @@ function subscribeRooms(){
 function subscribeMessages(){
   if(messageChannel)supabase.removeChannel(messageChannel);
   messageChannel=supabase.channel("messages-"+currentRoom.id)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new,{notifyNew:true}))
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new))
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>appendMessage(payload.new))
     .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages",filter:`room_id=eq.${currentRoom.id}`},payload=>{
       const id=payload.old?.id;
@@ -397,7 +317,7 @@ function createAudioPlayer(url){
   return wrap;
 }
 
-async function appendMessage(msg,{notifyNew=false}={}){
+async function appendMessage(msg){
   if(!currentRoom || msg.room_id !== currentRoom.id) return;
   const box = $("messages");
   if(box.querySelector(".empty-small")) box.innerHTML = "";
@@ -537,27 +457,15 @@ async function appendMessage(msg,{notifyNew=false}={}){
   box.appendChild(article);
   box.scrollTop = box.scrollHeight;
 
- if(notifyNew && !mine && document.hidden) {
-  showMessageNotification(sender,msg.content || "Enviou um arquivo",msg.id);
-}
+  if(!mine && document.hidden) showMessageNotification(sender,msg.content || "Enviou um arquivo");
 }
 
-function showMessageNotification(sender,body,messageId){
+function showMessageNotification(sender,body){
   if(!("Notification" in window) || Notification.permission !== "granted") return;
-
   const title = "ByLordChat · " + sender;
-  const options = {
-    body:body || "Nova mensagem",
-    icon:"./Designer.png",
-    badge:"./Designer.png",
-    tag:"bylordchat-message-" + (messageId || Date.now())
-  };
-
+  const options = {body:body || "Nova mensagem",icon:"./Designer.png",badge:"./Designer.png",tag:"bylordchat-message"};
   if(navigator.serviceWorker?.getRegistration){
-    navigator.serviceWorker.getRegistration().then(reg=>{
-      if(reg) return reg.showNotification(title,options);
-      new Notification(title,options);
-    }).catch(()=>new Notification(title,options));
+    navigator.serviceWorker.getRegistration().then(reg=>reg?.showNotification(title,options));
   }else{
     new Notification(title,options);
   }
@@ -792,60 +700,14 @@ $("group-form").addEventListener("submit",async e=>{
   for(const email of emails){const result=await addMemberByEmail(room.id,email);if(result)notify(result);}
   $("group-dialog").close();currentRoom=null;await loadRooms();await selectRoom(room.id);notify("Grupo criado!");
 });
-
-async function addMemberByEmail(roomId, email){
-  const identifier = email.trim();
-  let user = null;
-
-  if(identifier.includes("@")){
-    // Busca por e-mail
-    const {data, error} = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("email", identifier.toLowerCase())
-      .maybeSingle();
-
-    if(error){
-      return `Não foi possível procurar ${identifier}: ${error.message}`;
-    }
-
-    user = data;
-
-  } else {
-    // Busca por telefone
-    const {data, error} = await supabase.rpc(
-      "find_user_by_phone",
-      {search_phone: identifier}
-    );
-
-    if(error){
-      return `Não foi possível procurar o telefone: ${error.message}`;
-    }
-
-    if(data && data.length > 0){
-      user = {id: data[0].user_id};
-    }
-  }
-
-  if(!user){
-    return `${identifier} ainda não tem uma conta encontrada no ByLordChat.`;
-  }
-
-  const {error:insertError} = await supabase
-    .from("room_members")
-    .insert({
-      room_id: roomId,
-      user_id: user.id,
-      role: "member"
-    });
-
-  if(insertError && insertError.code !== "23505"){
-    return `Não foi possível adicionar ${identifier}: ${insertError.message}`;
-  }
-
+async function addMemberByEmail(roomId,email){
+  const {data:user,error}=await supabase.from("profiles").select("id").eq("email",email).maybeSingle();
+  if(error)return `Não foi possível procurar ${email}: ${error.message}`;
+  if(!user)return `${email} ainda não tem uma conta no ByLordChat.`;
+  const {error:insertError}=await supabase.from("room_members").insert({room_id:roomId,user_id:user.id,role:"member"});
+  if(insertError&&insertError.code!=="23505")return `Não foi possível adicionar ${email}: ${insertError.message}`;
   return null;
 }
-
 $("add-member").onclick=()=>{$("member-email").value="";$("member-dialog").showModal();};
 $("cancel-member").onclick=()=>$("member-dialog").close();
 $("member-form").addEventListener("submit",async e=>{
@@ -931,12 +793,8 @@ function makePeer(peerId){
   if(peerConnections.has(peerId))return peerConnections.get(peerId);
   const pc=new RTCPeerConnection(rtcConfig);
   peerConnections.set(peerId,pc);
-for(const track of localStream.getTracks()) pc.addTrack(track,localStream);
-
-// Reserva uma faixa de vídeo para permitir o compartilhamento de tela.
-if(!localStream.getVideoTracks().length){
-  pc.addTransceiver("video",{direction:"sendrecv"});
-}  pc.onicecandidate=event=>{
+  for(const track of localStream.getTracks())pc.addTrack(track,localStream);
+  pc.onicecandidate=event=>{
     if(event.candidate)sendSignal("ice",peerId,{candidate:event.candidate.toJSON()});
   };
   pc.ontrack=event=>{
@@ -1019,14 +877,7 @@ async function joinCall(call){
   $("call-files-list").innerHTML="";
   $("call-videos").querySelectorAll(".video-tile:not(:first-child)").forEach(el=>el.remove());
   showCallDialog();setCallStatus("Solicitando acesso à câmera e ao microfone...");
- const ok=await getMedia();
-if(!ok){
-  currentCall=null;
-  if($("call-dialog").open) $("call-dialog").close();
-  $("local-video").srcObject=null;
-  setCallStatus("Não foi possível entrar na chamada.");
-  return;
-}
+  const ok=await getMedia();if(!ok){currentCall=null;return;}
   await setupCallRealtime();
 }
 async function startOrJoinCall(){
@@ -1069,19 +920,17 @@ $("share-screen").onclick=async()=>{
     screenStream=await navigator.mediaDevices.getDisplayMedia({video:true});
     const track=screenStream.getVideoTracks()[0];
     for(const pc of peerConnections.values()){
-  const transceiver=pc.getTransceivers().find(t=>t.receiver?.track?.kind==="video");
-  const sender=transceiver?.sender || pc.getSenders().find(s=>s.track?.kind==="video");
-  if(sender) await sender.replaceTrack(track);
-}
+      const sender=pc.getSenders().find(s=>s.track?.kind==="video");
+      if(sender)await sender.replaceTrack(track);
+    }
     $("local-video").srcObject=screenStream;
     $("share-screen").textContent="■ Parar compartilhamento";
     track.onended=async()=>{
-      const camera=localStream?.getVideoTracks()[0] || null;
-for(const pc of peerConnections.values()){
-  const transceiver=pc.getTransceivers().find(t=>t.receiver?.track?.kind==="video");
-  const sender=transceiver?.sender || pc.getSenders().find(s=>s.track?.kind==="video");
-  if(sender) await sender.replaceTrack(camera);
-}
+      const camera=localStream?.getVideoTracks()[0];
+      for(const pc of peerConnections.values()){
+        const sender=pc.getSenders().find(s=>s.track?.kind==="video");
+        if(sender&&camera)await sender.replaceTrack(camera);
+      }
       $("local-video").srcObject=localStream;
       screenStream=null;
       $("share-screen").textContent="🖥️ Compartilhar tela";
@@ -1159,3 +1008,115 @@ start();
   });
 })();
 
+
+
+/* ================= ATUALIZAÇÃO: CONFIGURAÇÕES, CONTATOS E CHAMADAS RECEBIDAS ================= */
+const CONTACTS_RPC = { search: "search_bylord_users", list: "list_bylord_contacts", add: "request_bylord_contact", accept: "accept_bylord_contact", remove: "remove_bylord_contact" };
+let incomingCall = null, incomingCallChannel = null, ringtoneContext = null, ringtoneTimer = null;
+function applyTextSize(size){ const n=Math.max(12,Math.min(20,Number(size)||14)); document.documentElement.style.setProperty("--chat-font-size",n+"px"); const label=$("font-size-label"); if(label)label.textContent=n+" px"; }
+applyTextSize(localStorage.getItem("bylordchat-font-size")||14);
+function openSettings(){
+  $("settings-display-name").value=$("user-name")?.textContent||"";
+  $("font-size-control").value=localStorage.getItem("bylordchat-font-size")||14;
+  applyTextSize($("font-size-control").value);
+  $("settings-dialog").showModal();
+}
+$("open-settings")?.addEventListener("click",openSettings);
+$("close-settings")?.addEventListener("click",()=>$("settings-dialog").close());
+$("font-size-control")?.addEventListener("input",e=>applyTextSize(e.target.value));
+$("save-settings")?.addEventListener("click",async()=>{
+  const name=$("settings-display-name").value.trim();
+  if(!name){notify("Informe seu nome.");return;}
+  const {error}=await supabase.from("profiles").update({display_name:name}).eq("id",currentUser.id);
+  if(error){notify("Não foi possível salvar o nome: "+error.message);return;}
+  $("user-name").textContent=name;
+  const size=$("font-size-control").value;localStorage.setItem("bylordchat-font-size",size);applyTextSize(size);
+  $("settings-dialog").close();notify("Configurações salvas.");
+});
+async function loadContacts(){
+  const host=$("contacts-list");if(!host||!currentUser)return;
+  const {data,error}=await supabase.rpc(CONTACTS_RPC.list);
+  if(error){host.innerHTML='<div class="empty-small">Não foi possível carregar contatos. Verifique se a atualização do banco foi aplicada.</div>';return;}
+  host.innerHTML="";
+  const rows=data||[];
+  if(!rows.length){host.innerHTML='<div class="empty-small">Nenhum contato adicionado ainda.</div>';return;}
+  rows.forEach(person=>{
+    const row=document.createElement("div");row.className="contact-row";
+    const avatar=document.createElement("div");avatar.className="avatar";setAvatarElement(avatar,person.avatar_url,person.display_name||person.email);
+    const info=document.createElement("div");info.className="contact-info";
+    const strong=document.createElement("strong");strong.textContent=person.display_name||person.email||"Usuário";
+    const small=document.createElement("small");small.textContent=person.status==="accepted"?(person.is_online?"● Online":(person.email||"Contato")):(person.direction==="incoming"?"Solicitação recebida":"Solicitação enviada");
+    info.append(strong,small);row.append(avatar,info);
+    if(person.status==="pending"&&person.direction==="incoming"){
+      const accept=document.createElement("button");accept.textContent="Aceitar";accept.onclick=async()=>{const r=await supabase.rpc(CONTACTS_RPC.accept,{p_contact_id:person.contact_id});if(r.error)notify(r.error.message);else{notify("Contato aceito!");await loadContacts();}};row.append(accept);
+    }
+    if(person.status==="accepted"){
+      const remove=document.createElement("button");remove.textContent="Remover";remove.onclick=async()=>{if(!confirm("Remover este contato?"))return;const r=await supabase.rpc(CONTACTS_RPC.remove,{p_contact_id:person.contact_id});if(r.error)notify(r.error.message);else loadContacts();};row.append(remove);
+    }
+    host.append(row);
+  });
+}
+async function searchContacts(){
+  const q=$("contact-search").value.trim(),host=$("contact-search-results");if(!q){host.innerHTML='<div class="empty-small">Digite um nome ou e-mail para pesquisar.</div>';return;}
+  host.innerHTML='<div class="empty-small">Pesquisando...</div>';
+  const {data,error}=await supabase.rpc(CONTACTS_RPC.search,{p_query:q});
+  if(error){host.innerHTML='<div class="empty-small">Pesquisa indisponível. Aplique primeiro o arquivo SQL incluído.</div>';return;}
+  host.innerHTML="";
+  if(!data?.length){host.innerHTML='<div class="empty-small">Nenhum usuário encontrado.</div>';return;}
+  data.forEach(person=>{
+    const row=document.createElement("div");row.className="contact-row";
+    const avatar=document.createElement("div");avatar.className="avatar";setAvatarElement(avatar,person.avatar_url,person.display_name||person.email);
+    const info=document.createElement("div");info.className="contact-info";const name=document.createElement("strong");name.textContent=person.display_name||"Usuário";const mail=document.createElement("small");mail.textContent=person.email||"";info.append(name,mail);row.append(avatar,info);
+    const add=document.createElement("button");add.textContent="Adicionar";add.onclick=async()=>{add.disabled=true;const r=await supabase.rpc(CONTACTS_RPC.add,{p_contact_id:person.id});if(r.error){notify(r.error.message);add.disabled=false;}else{notify("Solicitação enviada.");add.textContent="Enviado";await loadContacts();}};row.append(add);host.append(row);
+  });
+}
+$("contact-search-button")?.addEventListener("click",searchContacts);
+$("contact-search")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchContacts();}});
+const originalEnterApp=enterApp;
+enterApp=async function(){await originalEnterApp();await loadContacts();subscribeIncomingCalls();};
+async function showGroupMembers(){
+  if(!currentRoom)return;
+  $("group-members-title").textContent="Participantes · "+currentRoom.name;
+  const host=$("group-members-list");host.innerHTML='<div class="empty-small">Carregando participantes...</div>';
+  $("group-members-dialog").showModal();
+  const {data,error}=await supabase.from("room_members").select("user_id,role,profiles(display_name,email,avatar_url,is_online,last_seen)").eq("room_id",currentRoom.id);
+  if(error){host.innerHTML='<div class="empty-small">Não foi possível carregar participantes: '+safeText(error.message)+'</div>';return;}
+  host.innerHTML="";
+  (data||[]).forEach(m=>{const p=m.profiles||{};const row=document.createElement("div");row.className="member-row";const av=document.createElement("div");av.className="avatar";setAvatarElement(av,p.avatar_url,p.display_name||p.email);const info=document.createElement("div");info.className="contact-info";const name=document.createElement("strong");name.textContent=p.display_name||p.email||"Participante";const status=document.createElement("small");status.className="member-status";status.textContent=m.role==="admin"?"Administrador · "+(p.is_online?"Online":"Offline"):(p.is_online?"Online":"Visto por último: "+(p.last_seen?new Date(p.last_seen).toLocaleString("pt-BR"):"indisponível"));info.append(name,status);row.append(av,info);host.append(row);});
+}
+$("group-members")?.addEventListener("click",showGroupMembers);
+const originalSelectRoom=selectRoom;
+selectRoom=async function(id){await originalSelectRoom(id);if(currentRoom)show("group-members");};
+function startRingtone(){
+  stopRingtone();
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+    ringtoneContext=new AudioCtx();ringtoneContext.resume();
+    const tone=()=>{if(!ringtoneContext)return;const osc=ringtoneContext.createOscillator(),gain=ringtoneContext.createGain();osc.type="sawtooth";osc.frequency.value=880;gain.gain.setValueAtTime(0.0001,ringtoneContext.currentTime);gain.gain.exponentialRampToValueAtTime(0.48,ringtoneContext.currentTime+0.04);gain.gain.setValueAtTime(0.48,ringtoneContext.currentTime+0.32);gain.gain.exponentialRampToValueAtTime(0.0001,ringtoneContext.currentTime+0.42);osc.connect(gain);gain.connect(ringtoneContext.destination);osc.start();osc.stop(ringtoneContext.currentTime+0.44);};
+    tone();ringtoneTimer=setInterval(tone,850);
+  }catch(e){console.warn("Som de chamada indisponível",e);}
+}
+function stopRingtone(){if(ringtoneTimer){clearInterval(ringtoneTimer);ringtoneTimer=null;}if(ringtoneContext){ringtoneContext.close().catch(()=>{});ringtoneContext=null;}}
+function receiveCall(row){
+  if(!row||row.started_by===currentUser?.id||row.status!=="active"||incomingCall?.id===row.id||currentCall?.id===row.id)return;
+  const room=rooms.find(r=>r.id===row.room_id);if(!room)return;
+  incomingCall=row;$("incoming-call-text").textContent="Chamada recebida no grupo: "+room.name;
+  if(!$("incoming-call-dialog").open)$("incoming-call-dialog").showModal();
+  startRingtone();
+  if("Notification" in window&&Notification.permission==="granted")new Notification("ByLordChat · Chamada recebida",{body:"Chamada no grupo "+room.name});
+}
+function subscribeIncomingCalls(){
+  if(!currentUser||incomingCallChannel)return;
+  incomingCallChannel=supabase.channel("bylordchat-incoming-calls-"+currentUser.id)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_sessions"},payload=>receiveCall(payload.new))
+    .subscribe();
+  // Recupera chamadas que já estavam ativas quando o usuário abriu o aplicativo.
+  (async()=>{for(const room of rooms){const {data}=await supabase.from("call_sessions").select("*").eq("room_id",room.id).eq("status","active").neq("started_by",currentUser.id).order("created_at",{ascending:false}).limit(1).maybeSingle();if(data){receiveCall(data);break;}}})();
+}
+$("accept-incoming-call")?.addEventListener("click",async()=>{const call=incomingCall;if(!call)return;stopRingtone();incomingCall=null;$("incoming-call-dialog").close();const room=rooms.find(r=>r.id===call.room_id);if(room)await selectRoom(room.id);await joinCall(call);});
+$("reject-incoming-call")?.addEventListener("click",()=>{stopRingtone();incomingCall=null;$("incoming-call-dialog").close();});
+$("incoming-call-dialog")?.addEventListener("cancel",stopRingtone);
+window.addEventListener("beforeunload",stopRingtone);
+
+const originalShowWelcome=showWelcome;
+showWelcome=function(){originalShowWelcome();hide("group-members");};
