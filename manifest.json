@@ -1,20 +1,10 @@
-
 {
-  "name": "ByLordChat",
-  "short_name": "ByLordChat",
-  "description": "Aplicativo de comunicação ByLordChat",
-  "start_url": "./",
-  "scope": "./",
+  "name": "Mensagens",
+  "short_name": "Mensagens",
+  "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#101827",
   "theme_color": "#101827",
-  "icons": [
-    {
-      "src": "./Designer.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ]
+  "lang": "pt-BR",
+  "icons": []
 }

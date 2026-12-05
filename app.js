@@ -6,6 +6,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FfMBabh6ho6OZFA60gcJTQ_JUVk2TK8";
 const $ = id => document.getElementById(id);
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let currentUser = null, currentRoom = null, rooms = [];
+let pendingGroupMembers = [];
 let messageChannel = null, roomChannel = null;
 let currentCall = null, localStream = null, callChannel = null, screenStream = null;
 let peerConnections = new Map(), remoteTiles = new Map(), seenSignals = new Set();
@@ -77,6 +78,79 @@ async function enterApp(){
   const name=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Usuário";
   $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";setAvatarElement($("user-avatar"),profile?.avatar_url,name);
   await loadRooms();subscribeRooms();
+}
+async function loadPhoneSettings(){
+  const phoneInput = $("phone-number");
+  const codeInput = $("phone-code");
+  const codeArea = $("phone-code-area");
+  const status = $("phone-status");
+  const requestButton = $("phone-request-code");
+  const verifyButton = $("phone-verify-code");
+
+  if(!phoneInput || !codeInput || !codeArea || !status ||
+     !requestButton || !verifyButton) return;
+
+  requestButton.onclick = async () => {
+    const phone = phoneInput.value.trim();
+
+    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
+      status.textContent = "Informe o telefone com código do país. Exemplo: +5531999999999";
+      return;
+    }
+
+    status.textContent = "Gerando código...";
+
+    const {data, error} = await supabase.rpc(
+      "request_phone_test_code",
+      {p_phone: phone}
+    );
+
+    if(error){
+      status.textContent = "Erro: " + error.message;
+      return;
+    }
+
+    codeArea.hidden = false;
+    codeInput.value = "";
+    status.textContent = "Código de teste: " + data +
+      " — válido por 10 minutos. Nenhum SMS foi enviado.";
+  };
+
+  verifyButton.onclick = async () => {
+    const phone = phoneInput.value.trim();
+    const code = codeInput.value.trim();
+
+    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
+      status.textContent = "Informe um telefone válido.";
+      return;
+    }
+
+    if(!/^[0-9]{6}$/.test(code)){
+      status.textContent = "Digite os 6 números do código.";
+      return;
+    }
+
+    status.textContent = "Verificando código...";
+
+    const {data, error} = await supabase.rpc(
+      "verify_phone_test_code",
+      {
+        p_phone: phone,
+        p_code: code
+      }
+    );
+
+    if(error){
+      status.textContent = "Erro: " + error.message;
+      return;
+    }
+
+    if(data === true){
+      status.textContent = "Código validado no modo de teste. Isso ainda não comprova a posse do telefone por SMS.";
+    }else{
+      status.textContent = "Código incorreto, expirado ou com limite de tentativas atingido.";
+    }
+  };
 }
 /* PERFIL: foto da galeria ou câmera */
 async function saveProfilePhoto(file){
@@ -165,13 +239,13 @@ function renderRooms(){
 }
 function showWelcome(){
   show("welcome-panel");hide("messages");hide("composer");hide("add-member");hide("start-call");hide("group-options");
-  $("room-title").textContent="Bem-vindo ao ByLordChat";$("room-subtitle").textContent="Selecione uma conversa para começar";$("room-avatar").textContent="#";renderRooms();
+  $("room-title").textContent="Bem-vindo";$("room-subtitle").textContent="Selecione uma conversa para começar";$("room-avatar").textContent="#";renderRooms();
 }
 async function selectRoom(id){
   const room=rooms.find(r=>r.id===id);if(!room)return;
   if(currentCall)await leaveCall(true);
   currentRoom=room;renderRooms();hide("welcome-panel");show("messages");show("composer");show("add-member");show("start-call");show("group-options");
-  $("room-title").textContent=room.name;$("room-subtitle").textContent="Grupo · ByLordChat";$("room-avatar").textContent=initials(room.name);
+  $("room-title").textContent=room.name;$("room-subtitle").textContent="Grupo";$("room-avatar").textContent=initials(room.name);
   updateRoomPresence();
   $("app-screen").classList.add("mobile-chat");
   await loadMessages();subscribeMessages();
@@ -389,7 +463,7 @@ async function appendMessage(msg){
 
 function showMessageNotification(sender,body){
   if(!("Notification" in window) || Notification.permission !== "granted") return;
-  const title = "ByLordChat · " + sender;
+  const title = "Nova mensagem · " + sender;
   const options = {body:body || "Nova mensagem",icon:"./Designer.png",badge:"./Designer.png",tag:"bylordchat-message"};
   if(navigator.serviceWorker?.getRegistration){
     navigator.serviceWorker.getRegistration().then(reg=>reg?.showNotification(title,options));
@@ -615,7 +689,11 @@ $("record-audio").onclick=async()=>{
   }
 };
 
-$("new-group").onclick=$("welcome-create").onclick=()=>{$("group-name").value="";$("group-emails").value="";$("group-dialog").showModal();};
+$("new-group").onclick=$("welcome-create").onclick=()=>{
+  $("group-name").value="";pendingGroupMembers=[];
+  $("new-group-person-name").value="";$("new-group-search-results").innerHTML="";
+  renderPendingGroupMembers();$("group-dialog").showModal();
+};
 $("cancel-group").onclick=()=>$("group-dialog").close();
 $("group-form").addEventListener("submit",async e=>{
   e.preventDefault();const name=$("group-name").value.trim();if(!name)return;
@@ -623,25 +701,70 @@ $("group-form").addEventListener("submit",async e=>{
   if(error){notify("Erro ao criar grupo: "+error.message);return;}
   const {error:memberError}=await supabase.from("room_members").insert({room_id:room.id,user_id:currentUser.id,role:"admin"});
   if(memberError){notify("Grupo criado, mas houve erro ao adicionar você: "+memberError.message);return;}
-  const emails=$("group-emails").value.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
-  for(const email of emails){const result=await addMemberByEmail(room.id,email);if(result)notify(result);}
+  for(const personId of pendingGroupMembers){
+    const addError=await addMemberById(room.id,personId);
+    if(addError)notify("Grupo criado, mas um participante não pôde ser adicionado: "+addError);
+  }
+  pendingGroupMembers=[];
   $("group-dialog").close();currentRoom=null;await loadRooms();await selectRoom(room.id);notify("Grupo criado!");
 });
-async function addMemberByEmail(roomId,email){
-  const {data:user,error}=await supabase.from("profiles").select("id").eq("email",email).maybeSingle();
-  if(error)return `Não foi possível procurar ${email}: ${error.message}`;
-  if(!user)return `${email} ainda não tem uma conta no ByLordChat.`;
-  const {error:insertError}=await supabase.from("room_members").insert({room_id:roomId,user_id:user.id,role:"member"});
-  if(insertError&&insertError.code!=="23505")return `Não foi possível adicionar ${email}: ${insertError.message}`;
+function renderPendingGroupMembers(){
+  const host=$("new-group-selected");
+  if(!pendingGroupMembers.length){host.textContent="Nenhum participante selecionado.";return;}
+  host.textContent=pendingGroupMembers.length+" participante(s) selecionado(s).";
+}
+async function searchPeopleForNewGroup(){
+  const query=$("new-group-person-name").value.trim(),host=$("new-group-search-results");
+  if(!query){host.innerHTML='<div class="empty-small">Digite um nome para pesquisar.</div>';return;}
+  host.innerHTML='<div class="empty-small">Pesquisando...</div>';
+  const {data,error}=await supabase.rpc("search_bylord_users",{p_query:query});
+  if(error){host.innerHTML='<div class="empty-small">Não foi possível pesquisar: '+safeText(error.message)+'</div>';return;}
+  const matches=(data||[]).filter(person=>(person.display_name||"").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
+  host.innerHTML="";
+  if(!matches.length){host.innerHTML='<div class="empty-small">Nenhuma pessoa encontrada com esse nome.</div>';return;}
+  matches.forEach(person=>{
+    const row=document.createElement("div");row.className="contact-row";
+    const avatar=document.createElement("div");avatar.className="avatar";setAvatarElement(avatar,person.avatar_url,person.display_name||"?");
+    const info=document.createElement("div");info.className="contact-info";const name=document.createElement("strong");name.textContent=person.display_name||"Usuário";info.append(name);row.append(avatar,info);
+    const add=document.createElement("button");add.type="button";add.textContent=pendingGroupMembers.includes(person.id)?"Selecionado":"Adicionar";add.disabled=pendingGroupMembers.includes(person.id);
+    add.onclick=()=>{pendingGroupMembers.push(person.id);add.textContent="Selecionado";add.disabled=true;renderPendingGroupMembers();};
+    row.append(add);host.append(row);
+  });
+}
+$("search-new-group-person").onclick=searchPeopleForNewGroup;
+$("new-group-person-name").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchPeopleForNewGroup();}});
+
+async function addMemberById(roomId,userId){
+  const {error}=await supabase.from("room_members").insert({room_id:roomId,user_id:userId,role:"member"});
+  if(error&&error.code!=="23505")return error.message;
   return null;
 }
-$("add-member").onclick=()=>{$("member-email").value="";$("member-dialog").showModal();};
+async function searchGroupPeople(){
+  const query=$("member-name").value.trim(),host=$("member-search-results");
+  if(!query){host.innerHTML='<div class="empty-small">Digite o nome para pesquisar.</div>';return;}
+  host.innerHTML='<div class="empty-small">Pesquisando...</div>';
+  const {data,error}=await supabase.rpc("search_bylord_users",{p_query:query});
+  if(error){host.innerHTML='<div class="empty-small">Não foi possível pesquisar: '+safeText(error.message)+'</div>';return;}
+  host.innerHTML="";
+  const matches=(data||[]).filter(person=>(person.display_name||"").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
+  if(!matches.length){host.innerHTML='<div class="empty-small">Nenhuma pessoa encontrada com esse nome.</div>';return;}
+  matches.forEach(person=>{
+    const row=document.createElement("div");row.className="contact-row";
+    const avatar=document.createElement("div");avatar.className="avatar";setAvatarElement(avatar,person.avatar_url,person.display_name||"?");
+    const info=document.createElement("div");info.className="contact-info";
+    const name=document.createElement("strong");name.textContent=person.display_name||"Usuário";
+    info.append(name);row.append(avatar,info);
+    const add=document.createElement("button");add.type="button";add.textContent="Adicionar";
+    add.onclick=async()=>{add.disabled=true;const message=await addMemberById(currentRoom.id,person.id);if(message){notify("Não foi possível adicionar: "+message);add.disabled=false;}else{add.textContent="Adicionado";notify((person.display_name||"Participante")+" adicionado ao grupo.");}};
+    row.append(add);host.append(row);
+  });
+}
+$("add-member").onclick=()=>{$("member-name").value="";$("member-search-results").innerHTML="";$("member-dialog").showModal();};
 $("cancel-member").onclick=()=>$("member-dialog").close();
-$("member-form").addEventListener("submit",async e=>{
-  e.preventDefault();const email=$("member-email").value.trim().toLowerCase();
-  const result=await addMemberByEmail(currentRoom.id,email);$("member-dialog").close();
-  if(result)notify(result);else notify("Participante adicionado!");
-});
+$("close-member-search").onclick=()=>$("member-dialog").close();
+$("member-form").addEventListener("submit",async e=>{e.preventDefault();await searchGroupPeople();});
+$("member-name").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchGroupPeople();}});
+
 
 // Opções do grupo: participantes podem sair; somente quem criou pode excluir.
 $("group-options").onclick=()=>{
@@ -925,6 +1048,19 @@ $("settings-theme-toggle")?.addEventListener("click",()=>{
 
 
 /* ================= ATUALIZAÇÃO: CONFIGURAÇÕES, CONTATOS E CHAMADAS RECEBIDAS ================= */
+function setSidebarTab(tab){
+  const contacts=tab==="contacts";
+  $("contacts-panel").classList.toggle("hidden",!contacts);
+  $("groups-panel").classList.toggle("hidden",contacts);
+  $("contacts-tab-button").classList.toggle("active",contacts);
+  $("groups-tab-button").classList.toggle("active",!contacts);
+  $("contacts-tab-button").setAttribute("aria-selected",String(contacts));
+  $("groups-tab-button").setAttribute("aria-selected",String(!contacts));
+}
+$("contacts-tab-button")?.addEventListener("click",()=>setSidebarTab("contacts"));
+$("groups-tab-button")?.addEventListener("click",()=>setSidebarTab("groups"));
+setSidebarTab("groups");
+
 const CONTACTS_RPC = { search: "search_bylord_users", list: "list_bylord_contacts", add: "request_bylord_contact", accept: "accept_bylord_contact", remove: "remove_bylord_contact" };
 let incomingCall = null, incomingCallChannel = null, ringtoneContext = null, ringtoneTimer = null;
 function applyTextSize(size){ const n=Math.max(12,Math.min(20,Number(size)||14)); document.documentElement.style.setProperty("--chat-font-size",n+"px"); const label=$("font-size-label"); if(label)label.textContent=n+" px"; }
@@ -1019,7 +1155,7 @@ function receiveCall(row){
   incomingCall=row;$("incoming-call-text").textContent="Chamada recebida no grupo: "+room.name;
   if(!$("incoming-call-dialog").open)$("incoming-call-dialog").showModal();
   startRingtone();
-  if("Notification" in window&&Notification.permission==="granted")new Notification("ByLordChat · Chamada recebida",{body:"Chamada no grupo "+room.name});
+  if("Notification" in window&&Notification.permission==="granted")new Notification("Chamada recebida",{body:"Chamada no grupo "+room.name});
 }
 function subscribeIncomingCalls(){
   if(!currentUser||incomingCallChannel)return;

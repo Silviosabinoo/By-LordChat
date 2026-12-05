@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101827">
-  <title>ByLordChat</title>
+  <title>Mensagens</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#101827">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ByLordChat">
+<meta name="apple-mobile-web-app-title" content="Mensagens">
 <link rel="apple-touch-icon" href="./Designer.png">
   <link rel="stylesheet" href="./chamada-extra.css">
 </head>
@@ -18,7 +18,7 @@
   <div id="config-screen" class="config-screen hidden">
     <div class="config-card">
       <img src="./Designer.png" alt="ByLordChat" class="brand-logo">
-      <h1>Conectar o ByLordChat</h1>
+      <h1>Conectar</h1>
       <p>Informe as chaves públicas do Supabase. Elas ficam salvas somente neste navegador.</p>
       <label>URL do projeto Supabase<input id="supabase-url" type="url" placeholder="https://seuprojeto.supabase.co"></label>
       <label>Chave pública<input id="supabase-key" type="text" placeholder="sb_publishable_... ou chave anon"></label>
@@ -30,7 +30,7 @@
   <main id="auth-screen" class="auth-screen hidden">
     <section class="auth-card">
 <img src="./Designer.png" alt="ByLordChat" class="brand-logo">
-      <h1>ByLordChat</h1>
+
       <p class="muted">Converse, compartilhe e trabalhe em equipe.</p>
       <div class="tabs">
         <button id="tab-login" class="tab active" type="button">Entrar</button>
@@ -51,15 +51,14 @@
     <aside class="sidebar">
       <div class="side-head">
         <div class="brand-inline">
-          <img src="./Designer.png" alt="ByLordChat" class="brand-logo-small">
-          <span>ByLordChat</span>
+          <img src="./Designer.png" alt="" class="brand-logo-small">
         </div>
         <div class="side-head-actions">
           <button id="new-group" class="icon-button" type="button" title="Criar grupo" aria-label="Criar grupo">＋</button>
         </div>
       </div>
 
-      <button id="install-app" class="outline-button install-button" type="button">📲 Instalar ByLordChat</button>
+      <button id="install-app" class="outline-button install-button" type="button">📲 Instalar aplicativo</button>
 
       <div class="user-strip">
         <div id="user-avatar" class="avatar">B</div>
@@ -75,14 +74,20 @@
       <button id="open-settings" class="outline-button sidebar-action" type="button">⚙️ Configurações</button>
       <button id="notification-button" class="outline-button notification-button" type="button">🔔 Ativar notificações</button>
 
-      <div class="section-label">CONTATOS</div>
-      <div class="contacts-tools"><input id="contact-search" type="search" placeholder="Buscar pessoas pelo nome ou e-mail"><button id="contact-search-button" class="outline-button" type="button">Buscar</button></div>
-      <div id="contact-search-results" class="contact-list"><div class="empty-small">Busque pessoas cadastradas no ByLordChat.</div></div>
-      <div id="contacts-list" class="contact-list"></div>
-
-      <div class="section-label">SEUS GRUPOS</div>
-      <div id="room-list" class="room-list"><div class="empty-small">Carregando conversas...</div></div>
-      <div class="sidebar-foot">ByLordChat · versão atualizada</div>
+      <nav class="sidebar-tabs" aria-label="Navegação">
+        <button id="contacts-tab-button" class="sidebar-tab" type="button" aria-selected="false">Contatos</button>
+        <button id="groups-tab-button" class="sidebar-tab active" type="button" aria-selected="true">Grupos</button>
+      </nav>
+      <section id="contacts-panel" class="sidebar-panel hidden">
+        <div class="section-label">CONTATOS</div>
+        <div class="contacts-tools"><input id="contact-search" type="search" placeholder="Buscar pessoas pelo nome ou e-mail"><button id="contact-search-button" class="outline-button" type="button">Buscar</button></div>
+        <div id="contact-search-results" class="contact-list"><div class="empty-small">Busque pessoas cadastradas.</div></div>
+        <div id="contacts-list" class="contact-list"></div>
+      </section>
+      <section id="groups-panel" class="sidebar-panel">
+        <div class="section-label">SEUS GRUPOS</div>
+        <div id="room-list" class="room-list"><div class="empty-small">Carregando grupos...</div></div>
+      </section>
     </aside>
 
     <section class="chat-area">
@@ -90,7 +95,7 @@
         <button id="mobile-back" class="icon-button mobile-only" aria-label="Voltar" type="button">‹</button>
         <div class="chat-heading">
           <div id="room-avatar" class="avatar room-avatar">#</div>
-          <div><h2 id="room-title">Bem-vindo ao ByLordChat</h2><p id="room-subtitle">Selecione uma conversa para começar</p></div>
+          <div><h2 id="room-title">Bem-vindo</h2><p id="room-subtitle">Selecione uma conversa para começar</p></div>
         </div>
         <div class="header-actions">
           <button id="start-call" class="outline-button hidden" type="button">📹 Chamada</button>
@@ -134,8 +139,11 @@
     <form id="group-form">
       <div class="modal-head"><h2>Criar grupo</h2><button class="icon-button" value="cancel" formnovalidate type="submit">×</button></div>
       <label>Nome do grupo<input id="group-name" required maxlength="60" placeholder="Ex.: Família, Projeto, Amigos"></label>
-      <label>Adicionar participantes por e-mail <span class="muted">(opcional, separados por vírgula)</span><textarea id="group-emails" rows="3" placeholder="pessoa@email.com, outra@email.com"></textarea></label>
-      <p class="hint">As pessoas precisam criar uma conta no ByLordChat antes de serem adicionadas.</p>
+      <label>Adicionar participantes pelo nome <span class="muted">(opcional)</span><input id="new-group-person-name" type="search" placeholder="Digite o nome cadastrado"></label>
+      <div class="modal-actions"><button id="search-new-group-person" type="button" class="outline-button">Pesquisar nome</button></div>
+      <div id="new-group-search-results" class="contact-list member-search-results"></div>
+      <div id="new-group-selected" class="hint">Nenhum participante selecionado.</div>
+      <p class="hint">Você também pode criar o grupo sozinho e adicionar pessoas depois.</p>
       <div class="modal-actions"><button type="button" class="outline-button" id="cancel-group">Cancelar</button><button type="submit" class="primary">Criar grupo</button></div>
     </form>
   </dialog>
@@ -151,10 +159,11 @@
 
   <dialog id="member-dialog" class="modal">
     <form id="member-form">
-      <div class="modal-head"><h2>Adicionar pessoa</h2><button class="icon-button" value="cancel" formnovalidate type="submit">×</button></div>
-      <label>E-mail da pessoa<input id="member-email" type="email" required placeholder="pessoa@email.com"></label>
-      <p class="hint">A pessoa precisa ter uma conta cadastrada.</p>
-      <div class="modal-actions"><button type="button" class="outline-button" id="cancel-member">Cancelar</button><button type="submit" class="primary">Adicionar</button></div>
+      <div class="modal-head"><h2>Adicionar pessoa ao grupo</h2><button class="icon-button" type="button" id="cancel-member" aria-label="Fechar">×</button></div>
+      <label>Nome da pessoa<input id="member-name" type="search" required placeholder="Digite o nome cadastrado"></label>
+      <p class="hint">Pesquise pelo nome da pessoa cadastrada. Não é necessário informar e-mail.</p>
+      <div id="member-search-results" class="contact-list member-search-results"></div>
+      <div class="modal-actions"><button type="button" class="outline-button" id="close-member-search">Fechar</button><button type="submit" class="primary">Pesquisar</button></div>
     </form>
   </dialog>
 
@@ -180,7 +189,7 @@
 
   <dialog id="call-dialog" class="modal call-modal">
     <div class="modal-head">
-      <h2>📹 Videoconferência ByLordChat</h2>
+      <h2>📹 Videoconferência</h2>
       <button type="button" id="close-call" class="icon-button" aria-label="Fechar">×</button>
     </div>
     <div id="call-status" class="call-status">Aguardando participantes...</div>
@@ -204,7 +213,7 @@
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./service-worker.js")
-        .then(() => console.log("ByLordChat pronto para instalação"))
+        .then(() => console.log("Aplicativo pronto para instalação"))
         .catch(error => console.error("Erro no Service Worker:", error));
     });
   }
@@ -236,7 +245,7 @@
   if (installButton) {
     installButton.addEventListener("click", async () => {
       if (isAppInstalled()) {
-        alert("O ByLordChat já está instalado!");
+        alert("O aplicativo já está instalado!");
         return;
       }
 
@@ -269,7 +278,7 @@
       installButton.style.display = "none";
     }
 
-    alert("ByLordChat instalado com sucesso!");
+    alert("Aplicativo instalado com sucesso!");
   });
 </script>
 </body>

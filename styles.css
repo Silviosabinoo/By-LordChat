@@ -795,3 +795,17 @@ button:focus-visible {
 .incoming-call-modal{text-align:center}
 [data-theme="light"] .contact-row button{color:#202c33}
 @media(max-width:720px){.contact-list{max-height:140px}.contacts-tools{padding-left:12px;padding-right:12px}}
+
+
+/* Navegação separada para Contatos e Grupos */
+.sidebar-tabs{display:flex;gap:8px;padding:10px 12px 8px;border-bottom:1px solid var(--border)}
+.sidebar-tab{flex:1;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);padding:10px 8px;font-weight:700;cursor:pointer}
+.sidebar-tab.active{background:var(--green);border-color:var(--green);color:#fff}
+.sidebar-panel{min-height:0;display:flex;flex-direction:column;flex:1;overflow:hidden}
+.sidebar-panel.hidden{display:none}
+.sidebar-panel .room-list{min-height:0;overflow:auto;flex:1}
+.sidebar-panel .contact-list{max-height:36vh}
+.member-search-results{max-height:42vh;overflow:auto;margin:8px 0}
+.brand-inline{min-width:0}
+.brand-logo-small{object-fit:contain}
+@media(max-width:720px){.sidebar-panel .contact-list{max-height:30vh}.sidebar-tabs{padding-top:8px}}
