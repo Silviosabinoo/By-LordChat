@@ -1,60 +1,24 @@
-
-const CACHE_NAME = "bylordchat-v4";
-
-const FILES_TO_CACHE = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./chamada-extra.css",
-  "./app.js",
-  "./manifest.json",
-  "./Designer.png"
-];
-
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(FILES_TO_CACHE))
-      .then(() => self.skipWaiting())
-  );
-});
-
+const CACHE_NAME = "bylordchat-shell-v4";
+self.addEventListener("install", event => { self.skipWaiting(); });
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys
-          .filter(key =>
-            key.startsWith("bylordchat-") &&
-            key !== CACHE_NAME
-          )
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    await Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
-
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-
-  const url = new URL(event.request.url);
-
-  // Não interceptar arquivos, imagens ou áudios externos.
-  if (url.origin !== self.location.origin) return;
-
-  // Navegação: tentar carregar a versão atual do aplicativo.
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .catch(() => caches.match("./index.html"))
-    );
-    return;
-  }
-
-  // Arquivos do próprio aplicativo.
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      return cached || fetch(event.request);
-    })
-  );
+  if(event.request.method!=="GET" || new URL(event.request.url).origin!==self.location.origin) return;
+  event.respondWith((async()=>{
+    try {
+      const response=await fetch(event.request);
+      if(response && response.ok){const cache=await caches.open(CACHE_NAME);cache.put(event.request,response.clone());}
+      return response;
+    } catch(error) {
+      const cached=await caches.match(event.request);
+      if(cached)return cached;
+      if(event.request.mode==="navigate")return caches.match("./index.html");
+      throw error;
+    }
+  })());
 });

@@ -76,80 +76,7 @@ async function enterApp(){
   const {data:profile}=await supabase.from("profiles").select("display_name,email,avatar_url").eq("id",currentUser.id).maybeSingle();
   const name=profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Usuário";
   $("user-name").textContent=name;$("user-email").textContent=currentUser.email||"";setAvatarElement($("user-avatar"),profile?.avatar_url,name);
-  await loadRooms();subscribeRooms();await loadPhoneSettings();
-}
-async function loadPhoneSettings(){
-  const phoneInput = $("phone-number");
-  const codeInput = $("phone-code");
-  const codeArea = $("phone-code-area");
-  const status = $("phone-status");
-  const requestButton = $("phone-request-code");
-  const verifyButton = $("phone-verify-code");
-
-  if(!phoneInput || !codeInput || !codeArea || !status ||
-     !requestButton || !verifyButton) return;
-
-  requestButton.onclick = async () => {
-    const phone = phoneInput.value.trim();
-
-    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
-      status.textContent = "Informe o telefone com código do país. Exemplo: +5531999999999";
-      return;
-    }
-
-    status.textContent = "Gerando código...";
-
-    const {data, error} = await supabase.rpc(
-      "request_phone_test_code",
-      {p_phone: phone}
-    );
-
-    if(error){
-      status.textContent = "Erro: " + error.message;
-      return;
-    }
-
-    codeArea.hidden = false;
-    codeInput.value = "";
-    status.textContent = "Código de teste: " + data +
-      " — válido por 10 minutos. Nenhum SMS foi enviado.";
-  };
-
-  verifyButton.onclick = async () => {
-    const phone = phoneInput.value.trim();
-    const code = codeInput.value.trim();
-
-    if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){
-      status.textContent = "Informe um telefone válido.";
-      return;
-    }
-
-    if(!/^[0-9]{6}$/.test(code)){
-      status.textContent = "Digite os 6 números do código.";
-      return;
-    }
-
-    status.textContent = "Verificando código...";
-
-    const {data, error} = await supabase.rpc(
-      "verify_phone_test_code",
-      {
-        p_phone: phone,
-        p_code: code
-      }
-    );
-
-    if(error){
-      status.textContent = "Erro: " + error.message;
-      return;
-    }
-
-    if(data === true){
-      status.textContent = "Código validado no modo de teste. Isso ainda não comprova a posse do telefone por SMS.";
-    }else{
-      status.textContent = "Código incorreto, expirado ou com limite de tentativas atingido.";
-    }
-  };
+  await loadRooms();subscribeRooms();
 }
 /* PERFIL: foto da galeria ou câmera */
 async function saveProfilePhoto(file){
@@ -981,32 +908,19 @@ async function leaveCall(silent=false){
 $("app-screen").addEventListener("keydown",e=>{if(e.key==="Escape"&&currentCall)leaveCall(true);});
 start();
 
-/* ALTERNAR TEMA CLARO E ESCURO */
-(function(){
-  const button = document.getElementById("theme-toggle");
-  if(!button) return;
-
-  const savedTheme = localStorage.getItem("bylordchat-theme") || "dark";
-
-  document.documentElement.setAttribute(
-    "data-theme",
-    savedTheme === "light" ? "light" : "dark"
-  );
-
-  button.textContent = savedTheme === "light" ? "🌙" : "☀️";
-
-  button.addEventListener("click", function(){
-    const currentTheme =
-      document.documentElement.getAttribute("data-theme");
-
-    const newTheme = currentTheme === "light" ? "dark" : "light";
-
-    document.documentElement.setAttribute("data-theme", newTheme);
-    localStorage.setItem("bylordchat-theme", newTheme);
-
-    button.textContent = newTheme === "light" ? "🌙" : "☀️";
-  });
-})();
+/* TEMA: controle centralizado em Configurações */
+function applyTheme(theme){
+  const value=theme==="light"?"light":"dark";
+  document.documentElement.setAttribute("data-theme",value);
+  localStorage.setItem("bylordchat-theme",value);
+  const button=$("settings-theme-toggle");
+  if(button)button.textContent=value==="light"?"☀️ Tema claro (alternar)":"🌙 Tema escuro (alternar)";
+}
+applyTheme(localStorage.getItem("bylordchat-theme")||"dark");
+$("settings-theme-toggle")?.addEventListener("click",()=>{
+  const current=document.documentElement.getAttribute("data-theme");
+  applyTheme(current==="light"?"dark":"light");
+});
 
 
 
@@ -1019,6 +933,8 @@ function openSettings(){
   $("settings-display-name").value=$("user-name")?.textContent||"";
   $("font-size-control").value=localStorage.getItem("bylordchat-font-size")||14;
   applyTextSize($("font-size-control").value);
+  const currentTheme=document.documentElement.getAttribute("data-theme");
+  $("settings-theme-toggle").textContent=currentTheme==="light"?"☀️ Tema claro (alternar)":"🌙 Tema escuro (alternar)";
   $("settings-dialog").showModal();
 }
 $("open-settings")?.addEventListener("click",openSettings);
